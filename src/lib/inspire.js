@@ -1,21 +1,11 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from 'firebase/ai';
 import { app } from '../firebase';
 import { resolveCommander } from './scryfall';
+import { ANGLES, SYSTEM_RULES, buildRequest } from './aiPrompt';
 
 // Tried in order. Flash-Lite first: on the free tier Flash only allows 5 requests/minute
 // per project and gets overloaded; Lite is plenty for picking commanders.
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-
-const ANGLES = [
-  'Lean toward commanders from older sets (before 2015).',
-  'Lean toward commanders from recent sets.',
-  'Include at least two color combinations people rarely build.',
-  'Include at least three commanders under $5.',
-  'Lean toward commanders with funny or unusual flavor.',
-  'Include at least two mono-colored commanders.',
-  'Include at least two commanders from Commander precon decks.',
-  'Lean toward commanders most players have never built around.',
-];
 
 const models = {};
 function getModel(name) {
@@ -23,18 +13,7 @@ function getModel(name) {
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     models[name] = getGenerativeModel(ai, {
       model: name,
-      systemInstruction:
-        'You are an expert Magic: The Gathering Commander (EDH) player helping someone pick commanders for a gift wishlist. '
-        + 'Only suggest real, legal commanders (legendary creatures or cards that say they can be your commander). '
-        + 'Use exact printed English card names. '
-        + 'This is for fun gifts, not winning: pick commanders whose flavor and play pattern match the request, '
-        + 'not the strongest or most popular ones. Avoid the obvious staples (Atraxa, Grand Arbiter Augustine IV, '
-        + 'The Ur-Dragon, Edgar Markov, Krenko, Kenrith, Korvold, Yuriko, Kinnan, Najeela and similar top-played or cEDH commanders) '
-        + 'unless the request clearly names them. Favor variety across colors and card ages, including weird and forgotten picks. '
-        + 'Each reason is one short, plain sentence (under 20 words) saying why this commander fits what the person asked for: '
-        + 'tie it to their words and name the specific thing the card does that delivers it. No hype, no restating the card name. '
-        + 'Match their tone: if the request is plain, keep reasons plain; if it is crude, profane or unhinged, the reasons can be too '
-        + '(swearing, gross-out and dark humor are fine). Never use slurs or hateful content about real groups or people.',
+      systemInstruction: SYSTEM_RULES,
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: Schema.object({
@@ -72,10 +51,7 @@ async function generate(prompt) {
 export async function inspire(prompt) {
   // A random angle per call so the same request doesn't keep landing on the same few cards.
   const angle = ANGLES[Math.floor(Math.random() * ANGLES.length)];
-  const result = await generate(
-    `They asked for: "${prompt.trim()}". Suggest 9 different commanders that fit. ${angle} `
-    + 'For each, explain in one sentence why it matches that request.',
-  );
+  const result = await generate(buildRequest(prompt.trim(), angle));
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
 }

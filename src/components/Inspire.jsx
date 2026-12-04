@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { inspire, toCards } from '../lib/inspire';
+import { IDEA_CHIPS as IDEAS } from '../lib/aiPrompt';
 
-const IDEAS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Graveyard shenanigans', 'Lands matter', 'Pure chaos'];
 
 /** "Give me ___" → AI commander ideas with real cards, one click to add to the wishlist. */
 export default function Inspire({ onAdd, taken = [], full = false, autoFocus = false }) {
