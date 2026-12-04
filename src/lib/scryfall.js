@@ -66,3 +66,58 @@ export async function randomCommanders(count = 28) {
   }
   return cards.slice(0, count);
 }
+
+function isCommander(card) {
+  const type = card.type_line || card.card_faces?.[0]?.type_line || '';
+  const text = card.oracle_text || card.card_faces?.map((f) => f.oracle_text).join('\n') || '';
+  // Legendary creatures, "can be your commander" cards, and Backgrounds (for pairs).
+  return /Legendary/.test(type) && (/Creature|Background/.test(type) || /can be your commander/i.test(text));
+}
+
+const resolved = new Map(); // typed text (lowercased) -> card | null
+
+/** Closest real commander for one name. Returns { name, url, uri } or null. */
+export async function resolveCommander(input) {
+  const text = input.trim();
+  if (!text) return null;
+  const key = text.toLowerCase();
+  if (resolved.has(key)) return resolved.get(key);
+  let card = null;
+  try {
+    const res = await fetch(`${API}/cards/named?fuzzy=${encodeURIComponent(text)}`, { headers });
+    if (res.ok) {
+      const c = await res.json();
+      if (isCommander(c)) card = c;
+    }
+  } catch { /* fall through */ }
+  if (!card) {
+    try {
+      const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').trim();
+      const res = await fetch(
+        `${API}/cards/search?order=edhrec&unique=cards&q=${encodeURIComponent(`(is:commander or t:background) ${words}`)}`,
+        { headers },
+      );
+      if (res.ok) card = (await res.json()).data?.[0] ?? null;
+    } catch { /* ignore */ }
+  }
+  const out = card ? { name: card.name, url: imageFor(card), uri: card.scryfall_uri } : null;
+  resolved.set(key, out);
+  return out;
+}
+
+/** "A/B", "A + B", "A & B" are partner/background pairs. "A // B" (one double-faced card) is not split. */
+export function splitEntry(text) {
+  return text
+    .split(/\s*(?<!\/)\/(?!\/)\s*|\s+\+\s+|\s*\+\s*|\s+&\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+/** Resolve a whole wishlist entry (single commander or pair) to cards. */
+export async function resolveEntry(text) {
+  const parts = splitEntry(text);
+  const cards = await Promise.all(parts.map(resolveCommander));
+  return { parts, cards };
+}
+
+export const joinEntry = (names) => names.join(' + ');

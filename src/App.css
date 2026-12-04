@@ -239,3 +239,17 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .link.danger:hover { color: #f07a62; }
 .btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
 .btn-danger:hover { background: var(--red-soft); }
+
+/* Partner / background pairs: two cards fanned in one slot */
+.commander-card.pair { position: relative; aspect-ratio: 63 / 88; }
+.commander-card.pair img { position: absolute; width: 82%; }
+.commander-card.pair img:first-child { top: 0; left: 0; z-index: 1; }
+.commander-card.pair img:last-child { bottom: 0; right: 0; z-index: 2; box-shadow: -6px -6px 18px rgba(0,0,0,.55); }
+.commander-card.pair:hover img { transform: none; }
+.commander-card.pair:hover img:first-child { transform: translate(-4px, -4px); }
+.commander-card.pair:hover img:last-child { transform: translate(4px, 4px); }
+
+.edit-details { max-width: 520px; margin-bottom: 8px; }
+.edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.edit-btn { margin-right: 8px; }
+.admin-section .draw-btn { margin-top: 0; }

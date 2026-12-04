@@ -128,3 +128,14 @@ export async function deleteExchange(exchange, participants) {
   batch.delete(doc(db, 'exchanges', exchange.id));
   await batch.commit();
 }
+
+/** Organizer only: rename / reschedule / rebudget. */
+export function updateExchange(exchangeId, { name, date, budgetMax }) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'exchanges', exchangeId), {
+    name: name.trim(),
+    date,
+    budgetMax: Number(budgetMax),
+  });
+  return batch.commit();
+}

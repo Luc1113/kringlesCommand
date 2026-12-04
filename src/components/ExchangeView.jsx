@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useExchange } from '../hooks/useExchange';
-import { deleteExchange, randomize, removeParticipant, updateWishlist } from '../lib/exchanges';
-import { fetchCardImages } from '../lib/scryfall';
+import { deleteExchange, randomize, removeParticipant, updateExchange, updateWishlist } from '../lib/exchanges';
+import { joinEntry, resolveEntry } from '../lib/scryfall';
 import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
 
@@ -17,12 +17,20 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const [confirmDraw, setConfirmDraw] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(null); // { name, date, budgetMax } while the form is open
 
   // Sync wishlist draft from Firestore unless the user is mid-edit.
   useEffect(() => { if (me && !dirty) setDraft(pad(me.commanders)); }, [me, dirty]);
 
+  // Resolve the giftee's entries (typos, partner pairs) to real cards for display.
   useEffect(() => {
-    if (recipient?.commanders?.length) fetchCardImages(recipient.commanders).then(setImages);
+    const list = recipient?.commanders ?? [];
+    let alive = true;
+    Promise.all(list.map(resolveEntry)).then((entries) => {
+      if (alive) setImages(Object.fromEntries(list.map((t, i) => [t, entries[i]])));
+    });
+    return () => { alive = false; };
   }, [recipient?.commanders]);
 
   if (deleting) return <div className="loading">Deleting…</div>;
@@ -43,11 +51,29 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const flash = (msg) => { setStatus(msg); setTimeout(() => setStatus(''), 2500); };
 
   const saveWishlist = async () => {
+    setSaving(true);
     try {
-      await updateWishlist(exchange.id, me.id, draft);
+      const fixed = [];
+      const notes = [];
+      for (const typed of draft) {
+        if (!typed.trim()) { fixed.push(''); continue; }
+        const { parts, cards } = await resolveEntry(typed);
+        const missing = parts.find((_, i) => !cards[i]);
+        if (missing) { notes.push(`No commander matches “${missing}”`); fixed.push(typed); continue; }
+        const name = joinEntry(cards.map((c) => c.name));
+        if (name !== typed.trim()) notes.push(`${typed.trim()} → ${name}`);
+        fixed.push(name);
+      }
+      setDraft(pad(fixed));
+      if (notes.some((n) => n.startsWith('No commander'))) {
+        flash(notes.find((n) => n.startsWith('No commander')));
+        return; // keep editing; nothing saved
+      }
+      await updateWishlist(exchange.id, me.id, fixed);
       setDirty(false);
-      flash('Wishlist saved');
+      flash(notes.length ? `Saved (${notes.join(', ')})` : 'Wishlist saved');
     } catch (e) { flash(`Couldn't save: ${e.message}`); }
+    finally { setSaving(false); }
   };
 
   const copyInvite = async () => {
@@ -57,6 +83,15 @@ export default function ExchangeView({ user, go, exchangeId }) {
     }
     await navigator.clipboard.writeText(inviteLink);
     flash('Invite link copied');
+  };
+
+  const saveDetails = async (e) => {
+    e.preventDefault();
+    try {
+      await updateExchange(exchange.id, editing);
+      setEditing(null);
+      flash('Details saved');
+    } catch (err) { flash(`Couldn't save: ${err.message}`); }
   };
 
   const remove = async () => {
@@ -118,11 +153,17 @@ export default function ExchangeView({ user, go, exchangeId }) {
               {recipient.commanders?.length > 0 ? (
                 <>
                                     <div className="commanders-grid">
-                    {recipient.commanders.map((cmd) => (
-                      <a key={cmd} className="commander-card" href={images[cmd]?.uri} target="_blank" rel="noreferrer">
-                        {images[cmd]?.url ? <img src={images[cmd].url} alt={cmd} loading="lazy" /> : <strong>{cmd}</strong>}
-                      </a>
-                    ))}
+                    {recipient.commanders.map((cmd) => {
+                      const cards = (images[cmd]?.cards ?? []).filter(Boolean);
+                      return (
+                        <a key={cmd} className={`commander-card${cards.length > 1 ? ' pair' : ''}`}
+                          href={cards[0]?.uri} target="_blank" rel="noreferrer" title={cards.map((c) => c.name).join(' + ') || cmd}>
+                          {cards.length
+                            ? cards.map((c) => <img key={c.name} src={c.url} alt={c.name} loading="lazy" />)
+                            : <strong>{cmd}</strong>}
+                        </a>
+                      );
+                    })}
                   </div>
                 </>
               ) : (
@@ -142,8 +183,8 @@ export default function ExchangeView({ user, go, exchangeId }) {
               <CommanderInput key={i} value={cmd} placeholder={`Commander ${i + 1}`}
                 onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
             ))}
-            <button onClick={saveWishlist} className="btn-primary" disabled={!dirty}>
-              {dirty ? 'Save wishlist' : 'Wishlist saved'}
+            <button onClick={saveWishlist} className="btn-primary" disabled={!dirty || saving}>
+              {saving ? 'Checking names…' : dirty ? 'Save wishlist' : 'Wishlist saved'}
             </button>
           </div>
         </div>
@@ -167,9 +208,37 @@ export default function ExchangeView({ user, go, exchangeId }) {
         {isOrganizer && (
           <div className="section admin-section">
             <h2>Organizer</h2>
+            {editing ? (
+              <form className="edit-details" onSubmit={saveDetails}>
+                <label className="field-label" htmlFor="ed-name">Exchange name</label>
+                <input id="ed-name" value={editing.name} maxLength={80} required
+                  onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+                <div className="edit-row">
+                  <div>
+                    <label className="field-label" htmlFor="ed-date">Exchange day</label>
+                    <input id="ed-date" type="date" value={editing.date} required
+                      onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="ed-budget">Budget ($)</label>
+                    <input id="ed-budget" type="number" min="1" value={editing.budgetMax} required
+                      onChange={(e) => setEditing({ ...editing, budgetMax: e.target.value })} />
+                  </div>
+                </div>
+                <div className="button-row">
+                  <button type="submit" className="btn-primary">Save details</button>
+                  <button type="button" className="btn-secondary" onClick={() => setEditing(null)}>Cancel</button>
+                </div>
+              </form>
+            ) : (
+              <button className="btn-secondary edit-btn"
+                onClick={() => setEditing({ name: exchange.name, date: exchange.date || '', budgetMax: exchange.budgetMax ?? '' })}>
+                Edit details
+              </button>
+            )}
             {!exchange.randomized && (
               !confirmDraw ? (
-                <button onClick={() => setConfirmDraw(true)} className="btn-primary" disabled={participants.length < 2}>
+                <button onClick={() => setConfirmDraw(true)} className="btn-primary draw-btn" disabled={participants.length < 2}>
                   Draw names
                 </button>
               ) : (
