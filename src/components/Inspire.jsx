@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { inspire, inspireCards, toAnyCards, toCards } from '../lib/inspire';
 import { CARD_CHIPS, IDEA_CHIPS } from '../lib/aiPrompt';
+import { matchesColors } from '../lib/scryfall';
+import ManaPicker from './ManaPicker';
 
 const KINDS = {
-  commanders: { fetch: inspire, resolve: toCards, chips: IDEA_CHIPS, noun: 'commanders', placeholder: 'Give me something like… a sneaky blue deck that steals stuff' },
-  cards: { fetch: inspireCards, resolve: toAnyCards, chips: CARD_CHIPS, noun: 'cards', placeholder: 'Find me… cheap removal for a goblin deck' },
+  commanders: { colorMode: 'exact', colorHint: 'Exactly these colors', fetch: inspire, resolve: toCards, chips: IDEA_CHIPS, noun: 'commanders', placeholder: 'Give me something like… a sneaky blue deck that steals stuff' },
+  cards: { colorMode: 'fits', colorHint: 'Fits a deck in these colors', fetch: inspireCards, resolve: toAnyCards, chips: CARD_CHIPS, noun: 'cards', placeholder: 'Find me… cheap removal for a goblin deck' },
 };
 
 
@@ -18,6 +20,7 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
   const [shown, setShown] = useState([]); // names already shown for this prompt
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [colors, setColors] = useState([]);
 
   // Show the next 3 real commanders from the queue, fetching a new batch from the AI only when it runs dry.
   const run = async (text, fresh = true) => {
@@ -29,12 +32,12 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
     const next = [];
     try {
       for (let fetches = 0; next.length < pageSize && fetches < 2;) {
-        if (!pending.length) { pending = await K.fetch(q); fetches++; }
+        if (!pending.length) { pending = await K.fetch(q, colors); fetches++; }
         const batch = pending.filter((p) => !seen.has(p.name)).slice(0, pageSize - next.length);
         if (!batch.length) { pending = []; continue; }
         pending = pending.filter((p) => !batch.includes(p));
         for (const card of await K.resolve(batch)) {
-          if (next.length < pageSize && !seen.has(card.name)) { next.push(card); seen.add(card.name); }
+          if (next.length < pageSize && !seen.has(card.name) && matchesColors(card.identity, colors, K.colorMode)) { next.push(card); seen.add(card.name); }
         }
         if (!pending.length && fetches >= 2) break;
       }
@@ -60,6 +63,10 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
           {busy ? 'Thinking…' : 'Get ideas'}
         </button>
       </form>
+      <div className="color-filter">
+        <ManaPicker value={colors} onChange={(c) => { setColors(c); setResults([]); setQueue([]); setShown([]); }} small />
+        <span className="hint">{colors.length ? K.colorHint : 'Any colors'}</span>
+      </div>
       {!results.length && !busy && (
         <div className="idea-chips">
           {IDEAS.map((i) => <button key={i} type="button" className="chip" onClick={() => run(i)}>{i}</button>)}

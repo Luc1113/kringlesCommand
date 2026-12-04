@@ -364,3 +364,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .ideas.many { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 900px) { .ideas.many { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ideas.many { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ideas.many .idea-reason { display: block; } }
+
+/* Color filter on the AI tools */
+.color-filter { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.color-filter .hint { margin: 0; font-size: .85rem; }
+.mana-picker.small { gap: 6px; }
+.mana-picker.small .mana { width: 32px; height: 32px; padding: 5px; }

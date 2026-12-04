@@ -100,7 +100,7 @@ export async function resolveCommander(input) {
       if (res.ok) card = (await res.json()).data?.[0] ?? null;
     } catch { /* ignore */ }
   }
-  const out = card ? { name: card.name, url: imageFor(card), uri: card.scryfall_uri } : null;
+  const out = card ? { name: card.name, url: imageFor(card), uri: card.scryfall_uri, identity: card.color_identity || [] } : null;
   resolved.set(key, out);
   return out;
 }
@@ -135,9 +135,25 @@ export async function resolveCard(input) {
     const res = await fetch(`${API}/cards/named?fuzzy=${encodeURIComponent(text)}`, { headers });
     if (res.ok) {
       const c = await res.json();
-      if (c.legalities?.commander !== 'banned') out = { name: c.name, url: imageFor(c), uri: c.scryfall_uri };
+      if (c.legalities?.commander !== 'banned') out = { name: c.name, url: imageFor(c), uri: c.scryfall_uri, identity: c.color_identity || [] };
     }
   } catch { /* ignore */ }
   resolvedAny.set(key, out);
   return out;
+}
+
+/**
+ * Color filter. `colors` uses W U B R G C; empty = no filter.
+ *  exact (commanders): identity must equal the picked colors (C alone = colorless).
+ *  fits  (cards):      identity must be inside the picked colors; colorless always fits.
+ */
+export function matchesColors(identity = [], colors = [], mode = 'fits') {
+  const picked = colors.filter((c) => c !== 'C');
+  if (!colors.length) return true;
+  if (mode === 'exact') {
+    if (!picked.length) return identity.length === 0;
+    return identity.length === picked.length && picked.every((c) => identity.includes(c));
+  }
+  if (!picked.length) return identity.length === 0;
+  return identity.every((c) => picked.includes(c));
 }

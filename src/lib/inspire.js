@@ -1,11 +1,23 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from 'firebase/ai';
 import { app } from '../firebase';
 import { resolveCard, resolveCommander } from './scryfall';
+import { colorNames } from '../components/ManaPicker';
 import { ANGLES, CARD_ANGLES, CARD_RULES, SYSTEM_RULES, buildCardRequest, buildRequest } from './aiPrompt';
 
 // Tried in order. Flash-Lite first: on the free tier Flash only allows 5 requests/minute
 // per project and gets overloaded; Lite is plenty for picking commanders.
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+
+// Append the color filter to what the person typed, in words the model follows.
+function withColors(text, colors, mode) {
+  if (!colors.length) return text;
+  const names = colorNames(colors).filter((n) => n !== 'Colorless');
+  if (!names.length) return `${text} (colorless only)`;
+  const list = names.join(', ');
+  return mode === 'exact'
+    ? `${text} (color identity must be exactly ${list})`
+    : `${text} (only cards whose color identity fits within ${list}; colorless is fine)`;
+}
 
 const models = {};
 function getModel(name, rules = SYSTEM_RULES) {
@@ -49,10 +61,10 @@ async function generate(prompt, rules = SYSTEM_RULES) {
 }
 
 /** One AI call → a batch of ~9 commander ideas for a playstyle: [{ name, reason }]. */
-export async function inspire(prompt) {
+export async function inspire(prompt, colors = []) {
   // A random angle per call so the same request doesn't keep landing on the same few cards.
   const angle = ANGLES[Math.floor(Math.random() * ANGLES.length)];
-  const result = await generate(buildRequest(prompt.trim(), angle));
+  const result = await generate(buildRequest(withColors(prompt.trim(), colors, 'exact'), angle));
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
 }
@@ -67,9 +79,9 @@ export async function toCards(picks) {
 }
 
 /** "Find cards": one AI call → ~30 card ideas [{ name, reason }]. */
-export async function inspireCards(prompt) {
+export async function inspireCards(prompt, colors = []) {
   const angle = CARD_ANGLES[Math.floor(Math.random() * CARD_ANGLES.length)];
-  const result = await generate(buildCardRequest(prompt.trim(), angle), CARD_RULES);
+  const result = await generate(buildCardRequest(withColors(prompt.trim(), colors, 'fits'), angle), CARD_RULES);
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
 }

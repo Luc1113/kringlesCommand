@@ -10,10 +10,10 @@ export const COLORS = [
 export const manaSrc = (id) => `https://svgs.scryfall.io/card-symbols/${id}.svg`;
 
 /** Toggle mana colors. value = ['W','U',…]; empty means "any colors". */
-export default function ManaPicker({ value = [], onChange }) {
+export default function ManaPicker({ value = [], onChange, small = false }) {
   const toggle = (id) => onChange(value.includes(id) ? value.filter((c) => c !== id) : [...value, id]);
   return (
-    <div className="mana-picker" role="group" aria-label="Colors you'd like">
+    <div className={`mana-picker${small ? ' small' : ''}`} role="group" aria-label="Colors you'd like">
       {COLORS.map((c) => (
         <button key={c.id} type="button" className={`mana${value.includes(c.id) ? ' on' : ''}`}
           aria-pressed={value.includes(c.id)} title={c.name} onClick={() => toggle(c.id)}>
