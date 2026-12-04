@@ -192,7 +192,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 }
 
 .commanders-input { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: start; }
-.commanders-input > .btn-primary { grid-column: 1 / -1; justify-self: start; }
+
 .commanders-input > .btn-primary:disabled { background: transparent; border-color: transparent; color: var(--green); opacity: 1; padding-left: 2px; cursor: default; }
 .autocomplete-wrapper { position: relative; }
 .autocomplete-wrapper input { margin-bottom: 0; }
@@ -264,3 +264,47 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .participants-list .who { align-items: center; }
 .host-tag { font-size: .75rem; font-weight: 500; color: var(--red); background: var(--red-soft); padding: 1px 8px; border-radius: 999px; }
 @media (max-width: 680px) { .exchange-info { grid-template-columns: repeat(2, 1fr); } }
+
+/* Wishlist extras */
+.wishlist-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.wishlist-head h2 { margin: 0; }
+.switch { display: inline-flex; align-items: center; gap: 10px; font-size: .9rem; color: var(--muted); cursor: pointer; user-select: none; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch .track { width: 38px; height: 22px; border-radius: 999px; background: var(--line-strong); position: relative; transition: background .15s; }
+.switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.switch input:checked + .track { background: var(--green); }
+.switch input:checked + .track::after { transform: translateX(16px); background: var(--bg); }
+.switch input:focus-visible + .track { outline: 2px solid var(--ink); outline-offset: 2px; }
+.switch:has(input:checked) { color: var(--ink); }
+.surprise-hint { margin-bottom: 20px; }
+
+.notes-label { margin-top: 24px; }
+.notes {
+  width: 100%; padding: 10px 14px; font: inherit; color: var(--ink); resize: vertical; min-height: 72px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+}
+.notes::placeholder { color: var(--faint); }
+.notes:focus { outline: none; border-color: var(--muted); }
+.save-wishlist { margin-top: 14px; }
+.save-wishlist:disabled { background: transparent; border-color: transparent; color: var(--green); opacity: 1; padding-left: 2px; cursor: default; }
+
+/* AI inspiration */
+.inspire { margin-top: 18px; padding: 16px; border: 1px dashed var(--line-strong); border-radius: 12px; }
+.inspire-bar { display: flex; gap: 8px; }
+.inspire-bar input { margin: 0; border-radius: 999px; }
+.inspire-bar .btn-secondary { flex: none; margin: 0; width: auto; }
+.idea-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip { padding: 5px 12px; font-size: .82rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.chip:hover { color: var(--ink); border-color: var(--line-strong); }
+.ideas { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 170px)); gap: 16px; margin-top: 16px; }
+.ideas img { display: block; width: 100%; border-radius: 4.75% / 3.5%; }
+.idea-name { font-weight: 500; font-size: .9rem; margin-top: 8px; line-height: 1.3; }
+.idea-reason { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; line-height: 1.4; }
+
+/* Giver view */
+.surprise-card { padding: 28px; border-radius: 14px; background: var(--green-soft); border: 1px solid #1d4a2c; max-width: 520px; }
+.surprise-title { font-size: 1.6rem; letter-spacing: -0.03em; color: var(--green); margin-bottom: 4px; }
+.surprise-card .hint { margin: 0; }
+.their-notes { margin-top: 20px; max-width: 640px; padding: 14px 18px; border-left: 2px solid var(--red); background: var(--surface); border-radius: 0 10px 10px 0; white-space: pre-wrap; }
+.their-notes span { display: block; font-size: .8rem; color: var(--faint); margin-bottom: 4px; }
+@media (max-width: 680px) { .inspire-bar { flex-direction: column; } .wishlist-head { flex-wrap: wrap; } }

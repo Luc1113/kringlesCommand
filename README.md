@@ -34,6 +34,14 @@ npm run migrate            # dry run — shows what will change
 npm run migrate -- --apply
 ```
 
+## AI commander ideas (one-time setup)
+
+The "Get ideas" box uses Firebase AI Logic (Gemini, model set in `src/lib/inspire.js`).
+
+1. Firebase console → AI Services → AI Logic → Get started → choose **Gemini Developer API**.
+2. The setup turns on App Check. Register the web app with **reCAPTCHA Enterprise** and copy the site key.
+3. `cp .env.example .env.local` and paste the key into `VITE_RECAPTCHA_KEY`, then `npm run deploy`.
+
 ## Data model
 
 | Path | Contents | Who can read |

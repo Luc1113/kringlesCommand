@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
 import {
   initializeFirestore,
@@ -19,6 +20,16 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
+// App Check protects the AI inspiration feature (Firebase AI Logic enforces it).
+// Paste the reCAPTCHA Enterprise site key from Firebase console > App Check here.
+const RECAPTCHA_ENTERPRISE_SITE_KEY = import.meta.env.VITE_RECAPTCHA_KEY || '';
+if (RECAPTCHA_ENTERPRISE_SITE_KEY && !import.meta.env.VITE_USE_EMULATORS) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
+
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const db = initializeFirestore(app, {

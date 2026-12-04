@@ -6,3 +6,5 @@ firebase-debug*.log
 service-account*.json
 .DS_Store
 .harness
+.env.local
+.env

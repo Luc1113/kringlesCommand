@@ -5,6 +5,7 @@ import Avatar from './Avatar';
 import { joinEntry, resolveEntry } from '../lib/scryfall';
 import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
+import Inspire from './Inspire';
 
 const SLOTS = 3;
 const pad = (list = []) => [...list, ...Array(SLOTS).fill('')].slice(0, SLOTS);
@@ -13,6 +14,8 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const { exchange, participants, me, recipient, error, loading } = useExchange(exchangeId, user.uid);
   const [draft, setDraft] = useState(pad());
   const [dirty, setDirty] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [surprise, setSurprise] = useState(false);
   const [status, setStatus] = useState('');
   const [images, setImages] = useState({});
   const [confirmDraw, setConfirmDraw] = useState(false);
@@ -22,7 +25,9 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const [editing, setEditing] = useState(null); // { name, date, budgetMax } while the form is open
 
   // Sync wishlist draft from Firestore unless the user is mid-edit.
-  useEffect(() => { if (me && !dirty) setDraft(pad(me.commanders)); }, [me, dirty]);
+  useEffect(() => {
+    if (me && !dirty) { setDraft(pad(me.commanders)); setNotes(me.notes || ''); setSurprise(!!me.surprise); }
+  }, [me, dirty]);
 
   // Fill in / refresh my Google photo on my player record.
   useEffect(() => {
@@ -64,7 +69,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
     try {
       const fixed = [];
       const notes = [];
-      for (const typed of draft) {
+      for (const typed of surprise ? [] : draft) {
         if (!typed.trim()) { fixed.push(''); continue; }
         const { parts, cards } = await resolveEntry(typed);
         const missing = parts.find((_, i) => !cards[i]);
@@ -73,16 +78,22 @@ export default function ExchangeView({ user, go, exchangeId }) {
         if (name !== typed.trim()) notes.push(`${typed.trim()} → ${name}`);
         fixed.push(name);
       }
-      setDraft(pad(fixed));
+      if (!surprise) setDraft(pad(fixed));
       if (notes.some((n) => n.startsWith('No commander'))) {
         flash(notes.find((n) => n.startsWith('No commander')));
         return; // keep editing; nothing saved
       }
-      await updateWishlist(exchange.id, me.id, fixed);
+      await updateWishlist(exchange.id, me.id, { commanders: fixed, notes, surprise });
       setDirty(false);
       flash(notes.length ? `Saved (${notes.join(', ')})` : 'Wishlist saved');
     } catch (e) { flash(`Couldn't save: ${e.message}`); }
     finally { setSaving(false); }
+  };
+
+  const addPick = (name) => {
+    const i = draft.findIndex((d) => !d.trim());
+    if (i === -1) return;
+    const next = [...draft]; next[i] = name; setDraft(next); setDirty(true);
   };
 
   const copyInvite = async () => {
@@ -160,24 +171,30 @@ export default function ExchangeView({ user, go, exchangeId }) {
               Up to ${exchange.budgetMax}, by {formatDate(exchange.date)}
             </p>
             <div className="wishes">
-              {recipient.commanders?.length > 0 ? (
-                <>
-                                    <div className="commanders-grid">
-                    {recipient.commanders.map((cmd) => {
-                      const cards = (images[cmd]?.cards ?? []).filter(Boolean);
-                      return (
-                        <a key={cmd} className={`commander-card${cards.length > 1 ? ' pair' : ''}`}
-                          href={cards[0]?.uri} target="_blank" rel="noreferrer" title={cards.map((c) => c.name).join(' + ') || cmd}>
-                          {cards.length
-                            ? cards.map((c) => <img key={c.name} src={c.url} alt={c.name} loading="lazy" />)
-                            : <strong>{cmd}</strong>}
-                        </a>
-                      );
-                    })}
-                  </div>
-                </>
+              {recipient.surprise ? (
+                <div className="surprise-card">
+                  <p className="surprise-title">Surprise me!</p>
+                  <p className="hint">{recipient.name} wants you to pick. Any commander up to ${exchange.budgetMax}.</p>
+                </div>
+              ) : recipient.commanders?.length > 0 ? (
+                <div className="commanders-grid">
+                  {recipient.commanders.map((cmd) => {
+                    const cards = (images[cmd]?.cards ?? []).filter(Boolean);
+                    return (
+                      <a key={cmd} className={`commander-card${cards.length > 1 ? ' pair' : ''}`}
+                        href={cards[0]?.uri} target="_blank" rel="noreferrer" title={cards.map((c) => c.name).join(' + ') || cmd}>
+                        {cards.length
+                          ? cards.map((c) => <img key={c.name} src={c.url} alt={c.name} loading="lazy" />)
+                          : <strong>{cmd}</strong>}
+                      </a>
+                    );
+                  })}
+                </div>
               ) : (
                 <p className="hint">{recipient.name} hasn’t picked any commanders yet. Their picks will show up here as soon as they add them.</p>
+              )}
+              {recipient.notes && (
+                <blockquote className="their-notes"><span>Notes from {recipient.name}</span>{recipient.notes}</blockquote>
               )}
             </div>
           </div>
@@ -187,16 +204,34 @@ export default function ExchangeView({ user, go, exchangeId }) {
         )}
 
         <div className="section">
-          <h2>Your wishlist</h2>
-                    <div className="commanders-input">
-            {draft.map((cmd, i) => (
-              <CommanderInput key={i} value={cmd} placeholder={`Commander ${i + 1}`}
-                onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
-            ))}
-            <button onClick={saveWishlist} className="btn-primary" disabled={!dirty || saving}>
-              {saving ? 'Checking names…' : dirty ? 'Save wishlist' : 'Wishlist saved'}
-            </button>
+          <div className="wishlist-head">
+            <h2>Your wishlist</h2>
+            <label className="switch">
+              <input type="checkbox" checked={surprise} onChange={(e) => { setSurprise(e.target.checked); setDirty(true); }} />
+              <span className="track" aria-hidden="true" />
+              Surprise me!
+            </label>
           </div>
+          {surprise ? (
+            <p className="hint surprise-hint">Your Secret Santa will pick any commander they like.</p>
+          ) : (
+            <>
+              <div className="commanders-input">
+                {draft.map((cmd, i) => (
+                  <CommanderInput key={i} value={cmd} placeholder={`Commander ${i + 1}`}
+                    onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
+                ))}
+              </div>
+              <Inspire onAdd={addPick} taken={draft} full={draft.every((d) => d.trim())} />
+            </>
+          )}
+          <label className="field-label notes-label" htmlFor="notes">Notes for your Secret Santa</label>
+          <textarea id="notes" className="notes" rows={3} maxLength={500} value={notes}
+            placeholder="Foils please, already own Atraxa, no white…"
+            onChange={(e) => { setNotes(e.target.value); setDirty(true); }} />
+          <button onClick={saveWishlist} className="btn-primary save-wishlist" disabled={!dirty || saving}>
+            {saving ? 'Checking names…' : dirty ? 'Save wishlist' : 'Wishlist saved'}
+          </button>
         </div>
 
         <div className="section">
@@ -205,7 +240,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
             {participants.map((p) => (
               <li key={p.id}>
                 <span className="who"><Avatar name={p.name} src={p.photoURL} size={28} />{p.name}{p.userId === exchange.creatorId && <span className="host-tag">organizer</span>}
-                  <span className={`meta ${p.commanders?.length ? 'ready' : ''}`}>{p.commanders?.length ? `${p.commanders.length} of 3 picked` : 'No picks yet'}</span>
+                  <span className={`meta ${p.surprise || p.commanders?.length ? 'ready' : ''}`}>{p.surprise ? 'Surprise me' : p.commanders?.length ? `${p.commanders.length} of 3 picked` : 'No picks yet'}</span>
                 </span>
                 {isOrganizer && !exchange.randomized && p.userId !== user.uid && (
                   <button className="btn-remove" onClick={() => removeParticipant(exchange.id, p)}>Remove</button>
