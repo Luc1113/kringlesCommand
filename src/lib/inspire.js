@@ -50,18 +50,18 @@ async function generate(prompt) {
   throw lastError;
 }
 
-/** Ask for commander ideas matching a playstyle; returns [{ name, reason, url, uri }] with real card art. */
-export async function inspire(prompt, exclude = [], count = 3) {
-  // Ask for a few extra so we still have `count` after dropping anything that isn't a real commander.
-  const ask = `Suggest ${count + 2} commanders for this playstyle: "${prompt.trim()}".`
-    + (exclude.length ? ` Don't suggest: ${exclude.join('; ')}.` : '');
-  const result = await generate(ask);
+/** One AI call → a batch of ~9 commander ideas for a playstyle: [{ name, reason }]. */
+export async function inspire(prompt) {
+  const result = await generate(`Suggest 9 different commanders for this playstyle: "${prompt.trim()}".`);
   const { picks = [] } = JSON.parse(result.response.text());
+  return picks.filter((p) => p?.name);
+}
+
+/** Match AI picks to real cards (art + exact name); drops anything that isn't a real commander. */
+export async function toCards(picks) {
   const cards = await Promise.all(picks.map(async (p) => {
     const card = await resolveCommander(p.name);
     return card ? { ...card, reason: p.reason } : null;
   }));
-  // Drop anything that didn't match a real commander, and duplicates.
-  const seen = new Set(exclude);
-  return cards.filter((c) => c && !seen.has(c.name) && seen.add(c.name)).slice(0, count);
+  return cards.filter(Boolean);
 }

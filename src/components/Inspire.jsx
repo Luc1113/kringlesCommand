@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { inspire } from '../lib/inspire';
+import { inspire, toCards } from '../lib/inspire';
 
 const IDEAS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Graveyard shenanigans', 'Lands matter', 'Pure chaos'];
 
@@ -7,24 +7,37 @@ const IDEAS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Gra
 export default function Inspire({ onAdd, taken, full }) {
   const [prompt, setPrompt] = useState('');
   const [results, setResults] = useState([]);
-  const [shown, setShown] = useState([]); // every name already suggested for this prompt
+  const [queue, setQueue] = useState([]); // AI picks not shown yet
+  const [shown, setShown] = useState([]); // names already shown for this prompt
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // fresh = new prompt (reset what we've shown); otherwise "More like this!" for the same prompt.
+  // Show the next 3 real commanders from the queue, fetching a new batch from the AI only when it runs dry.
   const run = async (text, fresh = true) => {
     const q = (text ?? prompt).trim();
     if (!q) return;
     setPrompt(q); setBusy(true); setError('');
-    const exclude = fresh ? [] : shown;
+    const seen = new Set(fresh ? [] : shown);
+    let pending = fresh ? [] : [...queue];
+    const next = [];
     try {
-      const picks = await inspire(q, exclude, 3);
-      if (!picks.length) {
+      for (let fetches = 0; next.length < 3 && fetches < 2;) {
+        if (!pending.length) { pending = await inspire(q); fetches++; }
+        const batch = pending.filter((p) => !seen.has(p.name)).slice(0, 3 - next.length);
+        if (!batch.length) { pending = []; continue; }
+        pending = pending.filter((p) => !batch.includes(p));
+        for (const card of await toCards(batch)) {
+          if (next.length < 3 && !seen.has(card.name)) { next.push(card); seen.add(card.name); }
+        }
+        if (!pending.length && fetches >= 2) break;
+      }
+      if (!next.length) {
         setError(fresh ? 'No real commanders came back for that. Try describing it differently.' : 'That’s all the ideas for this one. Try a new description.');
         return;
       }
-      setResults(picks);
-      setShown([...exclude, ...picks.map((p) => p.name)]);
+      setResults(next);
+      setShown([...seen]);
+      setQueue(pending);
     } catch (e) {
       console.error(e);
       setError(e.message === 'timeout' ? 'That took too long. Try again.' : 'Ideas aren’t available right now. Try again in a minute.');
