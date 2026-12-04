@@ -22,7 +22,7 @@ export default function JoinExchange({ user, go, initialCode = '' }) {
   return (
     <div className="container">
       <div className="auth-card">
-        <h1>🎁 Join Exchange</h1>
+        <h1>Join an exchange</h1>
         <form onSubmit={submit}>
           <label className="field-label" htmlFor="code">Exchange code</label>
           <input id="code" type="text" placeholder="ABC123" value={code}
@@ -33,7 +33,7 @@ export default function JoinExchange({ user, go, initialCode = '' }) {
             value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
           {error && <p className="error">{error}</p>}
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? 'Joining…' : 'Join Exchange'}
+            {busy ? 'Joining…' : 'Join exchange'}
           </button>
         </form>
         <button onClick={() => go('/')} className="btn-secondary">Back</button>

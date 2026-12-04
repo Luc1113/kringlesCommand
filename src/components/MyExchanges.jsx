@@ -11,27 +11,27 @@ export default function MyExchanges({ user, go }) {
   return (
     <div className="container">
       <div className="auth-card">
-        <h1>📋 My Exchanges</h1>
+        <h1>My exchanges</h1>
         {error && <p className="error">{error}</p>}
         {list === null && !error && <p className="hint">Loading…</p>}
-        {list?.length === 0 && <p className="hint">You haven't joined any exchanges yet!</p>}
+        {list?.length === 0 && <p className="hint">You’re not in any exchanges yet. Start one, or ask your organizer for a code.</p>}
         {list?.length > 0 && (
           <div className="exchanges-list">
             {list.map((ex) => (
               <button key={ex.id} className="exchange-item" onClick={() => go(`/x/${ex.id}`)}>
                 <h3>{ex.name}</h3>
                 <div className="exchange-details">
-                  <span>📅 {formatDate(ex.date)}</span>
-                  <span>💰 ${ex.budgetMax}</span>
-                  <span>🔑 {ex.code}</span>
+                  <span>{formatDate(ex.date)}</span>
+                  <span>${ex.budgetMax} max</span>
+                  <span>Code {ex.code}</span>
                 </div>
-                {ex.randomized && <span className="badge">✅ Names drawn</span>}
-                {ex.creatorId === user.uid && <span className="badge">👑 Organizer</span>}
+                {ex.randomized && <span className="badge">Names drawn</span>}
+                {ex.creatorId === user.uid && <span className="badge">Organizer</span>}
               </button>
             ))}
           </div>
         )}
-        <button onClick={() => go('/')} className="btn-secondary">Back to Home</button>
+        <button onClick={() => go('/')} className="btn-secondary">Back</button>
       </div>
     </div>
   );

@@ -26,8 +26,8 @@ export default function ExchangeView({ user, go, exchangeId }) {
   if (error) {
     return (
       <div className="container"><div className="auth-card">
-        <h1>😕 Can't open exchange</h1>
-        <p className="hint">You may not be a member of this exchange, or it no longer exists.</p>
+        <h1>Can’t open this exchange</h1>
+        <p className="hint">Either you haven’t joined it yet, or it was deleted. Ask the organizer for the code.</p>
         <button onClick={() => go('/')} className="btn-secondary">Home</button>
       </div></div>
     );
@@ -43,7 +43,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
     try {
       await updateWishlist(exchange.id, me.id, draft);
       setDirty(false);
-      flash('Wishlist saved ✓');
+      flash('Wishlist saved');
     } catch (e) { flash(`Couldn't save: ${e.message}`); }
   };
 
@@ -53,14 +53,14 @@ export default function ExchangeView({ user, go, exchangeId }) {
       catch { /* fall through to clipboard */ }
     }
     await navigator.clipboard.writeText(inviteLink);
-    flash('Invite link copied ✓');
+    flash('Invite link copied');
   };
 
   const draw = async () => {
     try {
       await randomize(exchange.id, participants);
       setConfirmDraw(false);
-      flash('Names drawn! 🎉');
+      flash('Names drawn');
     } catch (e) { flash(e.message); }
   };
 
@@ -69,30 +69,30 @@ export default function ExchangeView({ user, go, exchangeId }) {
       <div className="main-card">
         <div className="header">
           <div>
-            <h1>🎄 {exchange.name}</h1>
+            <h1>{exchange.name}</h1>
             <p className="exchange-code">Code: <strong>{exchange.code}</strong></p>
           </div>
           <div className="user-info">
-            <span>👤 {me?.name}{isOrganizer && ' 👑'}</span>
-            <button onClick={() => go('/mine')} className="btn-logout">My Exchanges</button>
+            <span>{me?.name}{isOrganizer && ' (organizer)'}</span>
+            <button onClick={() => go('/mine')} className="btn-logout">My exchanges</button>
           </div>
         </div>
 
         {status && <div className="toast" role="status">{status}</div>}
 
         <div className="exchange-info">
-          <div className="info-item"><span className="label">Exchange Date</span><span className="value">{formatDate(exchange.date)}</span></div>
-          <div className="info-item"><span className="label">Budget Max</span><span className="value">${exchange.budgetMax}</span></div>
+          <div className="info-item"><span className="label">Exchange day</span><span className="value">{formatDate(exchange.date)}</span></div>
+          <div className="info-item"><span className="label">Budget</span><span className="value">Up to ${exchange.budgetMax}</span></div>
           <div className="info-item"><span className="label">Players</span><span className="value">{participants.length}</span></div>
-          <div className="info-item"><span className="label">Status</span><span className="value">{exchange.randomized ? 'Names drawn' : 'Open to join'}</span></div>
+          <div className="info-item"><span className="label">Status</span><span className="value">{exchange.randomized ? 'Names drawn' : 'Open'}</span></div>
         </div>
 
         {!exchange.randomized && (
           <div className="invite-section">
-            <h3>Invite Friends</h3>
+            <h3>Invite your pod</h3>
             <div className="invite-code-box">
               <code>{inviteLink}</code>
-              <button onClick={copyInvite} className="btn-copy">Share link</button>
+              <button onClick={copyInvite} className="btn-copy">Share invite</button>
             </div>
             <p className="hint">Anyone with this link or code <strong>{exchange.code}</strong> can join until names are drawn.</p>
           </div>
@@ -100,24 +100,34 @@ export default function ExchangeView({ user, go, exchangeId }) {
 
         {recipient && (
           <div className="section assignment">
-            <h2>🎁 Your Secret Santa Assignment</h2>
-            <div className="assignment-card">
-              <h3>You're buying for: {recipient.name}</h3>
-              <p className="budget-reminder">Budget: ${exchange.budgetMax}</p>
+            <h2>You drew {recipient.name}</h2>
+            <div className="gift-card">
+              <div className="bar"><span>{recipient.name}</span><span className="pip">${exchange.budgetMax}</span></div>
+              <div className="art">
+                {images[recipient.commanders?.[0]]?.url
+                  ? <img src={images[recipient.commanders[0]].url.replace('/normal/', '/art_crop/')} alt="" />
+                  : <span>{recipient.name.slice(0, 1)}</span>}
+              </div>
+              <div className="bar typeline"><span>Gift — Secret Santa</span></div>
+              <div className="textbox">
+                Buy one of their commanders, up to ${exchange.budgetMax}, by {formatDate(exchange.date)}.
+                <em>Don’t tell them you’re the one.</em>
+              </div>
+            </div>
+            <div className="wishes">
               {recipient.commanders?.length > 0 ? (
                 <>
-                  <h4>Their Commander Wishlist:</h4>
+                  <h3>Their wishlist</h3>
                   <div className="commanders-grid">
                     {recipient.commanders.map((cmd) => (
                       <a key={cmd} className="commander-card" href={images[cmd]?.uri} target="_blank" rel="noreferrer">
-                        <strong>{cmd}</strong>
-                        {images[cmd]?.url && <img src={images[cmd].url} alt={cmd} loading="lazy" />}
+                        {images[cmd]?.url ? <img src={images[cmd].url} alt={cmd} loading="lazy" /> : <strong>{cmd}</strong>}
                       </a>
                     ))}
                   </div>
                 </>
               ) : (
-                <p className="hint">They haven't added any commanders yet — check back soon (this updates live).</p>
+                <p className="hint">{recipient.name} hasn’t picked any commanders yet. Their picks will show up here as soon as they add them.</p>
               )}
             </div>
           </div>
@@ -127,24 +137,27 @@ export default function ExchangeView({ user, go, exchangeId }) {
         )}
 
         <div className="section">
-          <h2>Your Commander Wishlist</h2>
+          <h2>Your wishlist</h2>
+          <p className="hint">Pick up to three commanders you’d like to receive.</p>
           <div className="commanders-input">
             {draft.map((cmd, i) => (
               <CommanderInput key={i} value={cmd} placeholder={`Commander ${i + 1}`}
                 onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
             ))}
             <button onClick={saveWishlist} className="btn-primary" disabled={!dirty}>
-              {dirty ? 'Save Wishlist' : 'Wishlist saved'}
+              {dirty ? 'Save wishlist' : 'Wishlist saved'}
             </button>
           </div>
         </div>
 
         <div className="section">
-          <h2>Players ({participants.length})</h2>
+          <h2>At the table</h2>
           <ul className="participants-list">
             {participants.map((p) => (
               <li key={p.id}>
-                <span>{p.name}{p.isCreator && ' 👑'} {p.commanders?.length ? `· ${p.commanders.length} wish${p.commanders.length > 1 ? 'es' : ''}` : '· no wishlist yet'}</span>
+                <span className="who">{p.name}{p.isCreator && ' (organizer)'}
+                  <span className={`meta ${p.commanders?.length ? 'ready' : ''}`}>{p.commanders?.length ? `${p.commanders.length} of 3 picked` : 'No picks yet'}</span>
+                </span>
                 {isOrganizer && !exchange.randomized && p.userId !== user.uid && (
                   <button className="btn-remove" onClick={() => removeParticipant(exchange.id, p)}>Remove</button>
                 )}
@@ -155,18 +168,18 @@ export default function ExchangeView({ user, go, exchangeId }) {
 
         {isOrganizer && (
           <div className="section admin-section">
-            <h2>👑 Organizer Controls</h2>
+            <h2>Draw names</h2>
             {exchange.randomized ? (
-              <p className="hint">Names have been drawn. Each player can only see their own assignment — including you.</p>
+              <p className="hint">Names are drawn. Each player sees only their own giftee, including you.</p>
             ) : !confirmDraw ? (
               <button onClick={() => setConfirmDraw(true)} className="btn-danger" disabled={participants.length < 2}>
-                Draw Names
+                Draw names
               </button>
             ) : (
               <>
-                <p className="warning">⚠️ This locks the exchange (no more joins) and assigns everyone a giftee. Draw with {participants.length} players?</p>
+                <p className="warning">Drawing locks the exchange, so nobody else can join. Draw names for these {participants.length} players?</p>
                 <div className="button-row">
-                  <button onClick={draw} className="btn-danger">Yes, draw names</button>
+                  <button onClick={draw} className="btn-danger">Draw names</button>
                   <button onClick={() => setConfirmDraw(false)} className="btn-secondary">Cancel</button>
                 </div>
               </>

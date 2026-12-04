@@ -1,23 +1,23 @@
 export default function Home({ user, go, signIn, signOut }) {
   return (
     <div className="container">
-      <div className="auth-card">
-        <h1>🎄 MTG Secret Santa 🎁</h1>
-        <p className="subtitle">Create or join a Commander exchange!</p>
+      <div className="auth-card home">
+        <div className="hand" aria-hidden="true"><span /><span /><span /></div>
+        <h1>Kringle&rsquo;s Command</h1>
+        <p className="subtitle">Secret Santa for your Commander pod. Everyone wishlists three commanders, then you draw names.</p>
 
         {!user ? (
           <>
-            <p className="hint">Sign in to get started</p>
-            <button onClick={signIn} className="btn-google">Sign in with Google</button>
+                        <button onClick={signIn} className="btn-google">Sign in with Google</button>
           </>
         ) : (
           <>
-            <p className="hint">Welcome, {user.displayName}!</p>
+            <p className="hint">Signed in as {user.displayName}</p>
             <div className="button-group">
-              <button onClick={() => go('/create')} className="btn-primary">Create New Exchange</button>
-              <button onClick={() => go('/join')} className="btn-secondary">Join an Exchange</button>
-              <button onClick={() => go('/mine')} className="btn-secondary">View My Exchanges</button>
-              <button onClick={signOut} className="btn-logout">Sign Out</button>
+              <button onClick={() => go('/create')} className="btn-primary">Start an exchange</button>
+              <button onClick={() => go('/join')} className="btn-secondary">Join with a code</button>
+              <button onClick={() => go('/mine')} className="btn-secondary">My exchanges</button>
+              <button onClick={signOut} className="btn-logout">Sign out</button>
             </div>
           </>
         )}

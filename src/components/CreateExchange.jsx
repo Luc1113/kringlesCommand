@@ -22,7 +22,7 @@ export default function CreateExchange({ user, go }) {
   return (
     <div className="container">
       <div className="auth-card">
-        <h1>🎄 Create Exchange</h1>
+        <h1>Start an exchange</h1>
         <form onSubmit={submit}>
           <label className="field-label" htmlFor="ex-name">Exchange name</label>
           <input id="ex-name" type="text" placeholder={`e.g. Family Christmas ${new Date().getFullYear()}`}
@@ -32,10 +32,10 @@ export default function CreateExchange({ user, go }) {
           <label className="field-label" htmlFor="ex-budget">Budget max ($)</label>
           <input id="ex-budget" type="number" min="1" placeholder="50"
             value={form.budgetMax} onChange={set('budgetMax')} required />
-          <p className="hint">You'll be the organizer — only your account can draw names. No admin password needed.</p>
+          <p className="hint">You’ll be the organizer, so only your account can draw names.</p>
           {error && <p className="error">{error}</p>}
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? 'Creating…' : 'Create Exchange'}
+            {busy ? 'Starting…' : 'Start exchange'}
           </button>
         </form>
         <button onClick={() => go('/')} className="btn-secondary">Back</button>
