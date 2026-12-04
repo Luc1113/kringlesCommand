@@ -75,24 +75,24 @@ export default function ExchangeView({ user, go, exchangeId }) {
     setSaving(true);
     try {
       const fixed = [];
-      const notes = [];
+      const changes = [];
       for (const typed of surprise ? [] : draft) {
         if (!typed.trim()) { fixed.push(''); continue; }
         const { parts, cards } = await resolveEntry(typed);
         const missing = parts.find((_, i) => !cards[i]);
-        if (missing) { notes.push(`No commander matches “${missing}”`); fixed.push(typed); continue; }
+        if (missing) { changes.push(`No commander matches “${missing}”`); fixed.push(typed); continue; }
         const name = joinEntry(cards.map((c) => c.name));
-        if (name !== typed.trim()) notes.push(`${typed.trim()} → ${name}`);
+        if (name !== typed.trim()) changes.push(`${typed.trim()} → ${name}`);
         fixed.push(name);
       }
       if (!surprise) setDraft(pad(fixed));
-      if (notes.some((n) => n.startsWith('No commander'))) {
-        flash(notes.find((n) => n.startsWith('No commander')));
+      if (changes.some((n) => n.startsWith('No commander'))) {
+        flash(changes.find((n) => n.startsWith('No commander')));
         return; // keep editing; nothing saved
       }
       await updateWishlist(exchange.id, me.id, { commanders: fixed, notes, surprise, surpriseColors: colors });
       setDirty(false);
-      flash(notes.length ? `Saved (${notes.join(', ')})` : 'Wishlist saved');
+      flash(changes.length ? `Saved (${changes.join(', ')})` : 'Wishlist saved');
     } catch (e) { flash(`Couldn't save: ${e.message}`); }
     finally { setSaving(false); }
   };
