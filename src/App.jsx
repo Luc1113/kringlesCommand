@@ -5,6 +5,7 @@ import CreateExchange from './components/CreateExchange';
 import JoinExchange from './components/JoinExchange';
 import MyExchanges from './components/MyExchanges';
 import ExchangeView from './components/ExchangeView';
+import Browse from './components/Browse';
 
 // Tiny URL router: /, /create, /join?code=XXXX, /mine, /x/<exchangeId>
 function readRoute() {
@@ -16,6 +17,7 @@ function readRoute() {
   if (pathname === '/create') return { view: 'create' };
   if (pathname === '/join') return { view: 'join', code: params.get('code') || '' };
   if (pathname === '/mine') return { view: 'mine' };
+  if (pathname === '/browse') return { view: 'browse' };
   return { view: 'home' };
 }
 
@@ -38,7 +40,7 @@ export default function App() {
   if (loading) return <div className="loading">Loading…</div>;
 
   // Everything except the landing page needs a signed-in user.
-  if (!user && route.view !== 'home') {
+  if (!user && route.view !== 'home' && route.view !== 'browse') {
     return (
       <div className="container">
         <div className="auth-card">
@@ -56,6 +58,7 @@ export default function App() {
     case 'create': return <CreateExchange user={user} go={go} />;
     case 'join': return <JoinExchange user={user} go={go} initialCode={route.code} />;
     case 'mine': return <MyExchanges user={user} go={go} />;
+    case 'browse': return <Browse go={go} />;
     case 'exchange': return <ExchangeView user={user} go={go} exchangeId={route.id} />;
     default: return <Home user={user} go={go} signIn={signIn} signOut={signOut} />;
   }

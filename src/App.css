@@ -330,3 +330,10 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .mana-row img { display: block; }
 .surprise-card .mana-row { margin: 6px 0 10px; }
 .participants-list .meta .mana-row { margin-left: 4px; }
+
+/* Browse page */
+.browse .back { margin-bottom: 20px; }
+.browse h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); letter-spacing: -0.04em; }
+.browse .subtitle { margin: 6px 0 20px; }
+.browse .inspire { border: none; padding: 0; }
+.btn-logout.as-link { display: inline-flex; align-items: center; text-decoration: none; align-self: flex-start; margin-top: auto; }

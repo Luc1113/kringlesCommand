@@ -10,6 +10,7 @@ export default function Home({ user, go, signIn, signOut }) {
         {!user ? (
           <div className="actions">
             <button onClick={signIn} className="btn-primary">Sign in with Google</button>
+            <button onClick={() => go('/browse')} className="btn-secondary">Browse commanders</button>
           </div>
         ) : (
           <>
@@ -17,6 +18,7 @@ export default function Home({ user, go, signIn, signOut }) {
               <button onClick={() => go('/create')} className="btn-primary">Start an exchange</button>
               <button onClick={() => go('/join')} className="btn-secondary">Join with a code</button>
               <button onClick={() => go('/mine')} className="btn-secondary">My exchanges</button>
+              <button onClick={() => go('/browse')} className="btn-secondary">Browse commanders</button>
             </div>
             <p className="signed-in">
               Signed in as {user.displayName} <button className="link" onClick={signOut}>sign out</button>

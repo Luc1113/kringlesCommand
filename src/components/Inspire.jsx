@@ -4,7 +4,7 @@ import { inspire, toCards } from '../lib/inspire';
 const IDEAS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Graveyard shenanigans', 'Lands matter', 'Pure chaos'];
 
 /** "Give me ___" → AI commander ideas with real cards, one click to add to the wishlist. */
-export default function Inspire({ onAdd, taken, full }) {
+export default function Inspire({ onAdd, taken = [], full = false, autoFocus = false }) {
   const [prompt, setPrompt] = useState('');
   const [results, setResults] = useState([]);
   const [queue, setQueue] = useState([]); // AI picks not shown yet
@@ -47,7 +47,7 @@ export default function Inspire({ onAdd, taken, full }) {
   return (
     <div className="inspire">
       <form className="inspire-bar" onSubmit={(e) => { e.preventDefault(); run(); }}>
-        <input value={prompt} onChange={(e) => setPrompt(e.target.value)}
+        <input value={prompt} onChange={(e) => setPrompt(e.target.value)} autoFocus={autoFocus}
           placeholder="Give me something like… a sneaky blue deck that steals stuff" maxLength={200} />
         <button type="submit" className="btn-secondary" disabled={busy || !prompt.trim()}>
           {busy ? 'Thinking…' : 'Get ideas'}
@@ -69,9 +69,13 @@ export default function Inspire({ onAdd, taken, full }) {
                 <a href={c.uri} target="_blank" rel="noreferrer"><img src={c.url} alt={c.name} loading="lazy" /></a>
                 <p className="idea-name">{c.name}</p>
                 <p className="idea-reason">{c.reason}</p>
-                <button type="button" className="btn-logout" disabled={added || full} onClick={() => onAdd(c.name)}>
-                  {added ? 'Added' : full ? 'Wishlist full' : 'Add to wishlist'}
-                </button>
+                {onAdd ? (
+                  <button type="button" className="btn-logout" disabled={added || full} onClick={() => onAdd(c.name)}>
+                    {added ? 'Added' : full ? 'Wishlist full' : 'Add to wishlist'}
+                  </button>
+                ) : (
+                  <a className="btn-logout as-link" href={c.uri} target="_blank" rel="noreferrer">View on Scryfall</a>
+                )}
               </li>
             );
           })}
