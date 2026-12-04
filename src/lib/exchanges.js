@@ -93,12 +93,13 @@ export function watchMyExchanges(uid, cb, onError) {
   );
 }
 
-export function updateWishlist(exchangeId, participantId, { commanders, notes = '', surprise = false }) {
+export function updateWishlist(exchangeId, participantId, { commanders, notes = '', surprise = false, surpriseColors = [] }) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'exchanges', exchangeId, 'participants', participantId), {
     commanders: surprise ? [] : commanders.map((c) => c.trim()).filter(Boolean),
     notes: notes.trim().slice(0, 500),
     surprise,
+    surpriseColors: surprise ? surpriseColors : [],
   });
   return batch.commit();
 }

@@ -64,11 +64,12 @@ service cloud.firestore {
         allow update: if signedIn()
           && resource.data.userId == uid()
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['name', 'commanders', 'photoURL', 'notes', 'surprise'])
+               .hasOnly(['name', 'commanders', 'photoURL', 'notes', 'surprise', 'surpriseColors'])
           && request.resource.data.commanders is list
           && request.resource.data.commanders.size() <= 5
           && (!('notes' in request.resource.data) || (request.resource.data.notes is string && request.resource.data.notes.size() <= 500))
-          && (!('surprise' in request.resource.data) || request.resource.data.surprise is bool);
+          && (!('surprise' in request.resource.data) || request.resource.data.surprise is bool)
+          && (!('surpriseColors' in request.resource.data) || (request.resource.data.surpriseColors is list && request.resource.data.surpriseColors.size() <= 6));
 
         allow delete: if signedIn() && exchange(exId).creatorId == uid();
       }

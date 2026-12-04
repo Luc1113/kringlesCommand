@@ -313,3 +313,20 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .ideas li .btn-logout { margin-top: auto; align-self: flex-start; }
 .more-like { width: auto; margin-top: 16px; }
 @media (max-width: 680px) { .ideas { grid-template-columns: repeat(3, 1fr); gap: 10px; } .idea-reason { display: none; } }
+
+/* Mana colors */
+.surprise-hint { margin-bottom: 20px; }
+.mana-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+.mana {
+  width: 46px; height: 46px; padding: 7px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--line);
+  opacity: .4; filter: grayscale(.6);
+  transition: opacity .15s, filter .15s, border-color .15s, transform .1s;
+}
+.mana img { display: block; width: 100%; height: 100%; }
+.mana:hover { opacity: .75; filter: none; }
+.mana.on { opacity: 1; filter: none; border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.mana-row { display: inline-flex; gap: 4px; vertical-align: middle; }
+.mana-row img { display: block; }
+.surprise-card .mana-row { margin: 6px 0 10px; }
+.participants-list .meta .mana-row { margin-left: 4px; }

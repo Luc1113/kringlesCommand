@@ -6,8 +6,10 @@ import { joinEntry, resolveEntry } from '../lib/scryfall';
 import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
 import Inspire from './Inspire';
+import ManaPicker, { ManaRow, colorNames } from './ManaPicker';
 
 const SLOTS = 3;
+const listify = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const pad = (list = []) => [...list, ...Array(SLOTS).fill('')].slice(0, SLOTS);
 
 export default function ExchangeView({ user, go, exchangeId }) {
@@ -16,6 +18,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const [dirty, setDirty] = useState(false);
   const [notes, setNotes] = useState('');
   const [surprise, setSurprise] = useState(false);
+  const [colors, setColors] = useState([]);
   const [status, setStatus] = useState('');
   const [images, setImages] = useState({});
   const [confirmDraw, setConfirmDraw] = useState(false);
@@ -25,9 +28,13 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const [editing, setEditing] = useState(null); // { name, date, budgetMax } while the form is open
 
   // Sync wishlist draft from Firestore unless the user is mid-edit.
+  // Keyed on the saved values (not the object) so live updates sync without render loops.
+  const savedKey = me ? JSON.stringify([me.commanders, me.notes, me.surprise, me.surpriseColors]) : '';
   useEffect(() => {
-    if (me && !dirty) { setDraft(pad(me.commanders)); setNotes(me.notes || ''); setSurprise(!!me.surprise); }
-  }, [me, dirty]);
+    if (!me || dirty) return;
+    setDraft(pad(me.commanders)); setNotes(me.notes || ''); setSurprise(!!me.surprise); setColors(me.surpriseColors || []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey, dirty]);
 
   // Fill in / refresh my Google photo on my player record.
   useEffect(() => {
@@ -83,7 +90,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
         flash(notes.find((n) => n.startsWith('No commander')));
         return; // keep editing; nothing saved
       }
-      await updateWishlist(exchange.id, me.id, { commanders: fixed, notes, surprise });
+      await updateWishlist(exchange.id, me.id, { commanders: fixed, notes, surprise, surpriseColors: colors });
       setDirty(false);
       flash(notes.length ? `Saved (${notes.join(', ')})` : 'Wishlist saved');
     } catch (e) { flash(`Couldn't save: ${e.message}`); }
@@ -174,7 +181,14 @@ export default function ExchangeView({ user, go, exchangeId }) {
               {recipient.surprise ? (
                 <div className="surprise-card">
                   <p className="surprise-title">Surprise me!</p>
-                  <p className="hint">{recipient.name} wants you to pick. Any commander up to ${exchange.budgetMax}.</p>
+                  {recipient.surpriseColors?.length ? (
+                    <>
+                      <ManaRow colors={recipient.surpriseColors} size={28} />
+                      <p className="hint">{recipient.name} wants you to pick a commander in {listify(colorNames(recipient.surpriseColors))}, up to ${exchange.budgetMax}.</p>
+                    </>
+                  ) : (
+                    <p className="hint">{recipient.name} wants you to pick. Any commander up to ${exchange.budgetMax}.</p>
+                  )}
                 </div>
               ) : recipient.commanders?.length > 0 ? (
                 <div className="commanders-grid">
@@ -213,7 +227,10 @@ export default function ExchangeView({ user, go, exchangeId }) {
             </label>
           </div>
           {surprise ? (
-            <p className="hint surprise-hint">Your Secret Santa will pick any commander they like.</p>
+            <div className="surprise-hint">
+              <p className="hint">Pick the colors you’d like, or leave them all off for anything.</p>
+              <ManaPicker value={colors} onChange={(c) => { setColors(c); setDirty(true); }} />
+            </div>
           ) : (
             <>
               <div className="commanders-input">
@@ -240,7 +257,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
             {participants.map((p) => (
               <li key={p.id}>
                 <span className="who"><Avatar name={p.name} src={p.photoURL} size={28} />{p.name}{p.userId === exchange.creatorId && <span className="host-tag">organizer</span>}
-                  <span className={`meta ${p.surprise || p.commanders?.length ? 'ready' : ''}`}>{p.surprise ? 'Surprise me' : p.commanders?.length ? `${p.commanders.length} of 3 picked` : 'No picks yet'}</span>
+                  <span className={`meta ${p.surprise || p.commanders?.length ? 'ready' : ''}`}>{p.surprise ? <>Surprise me <ManaRow colors={p.surpriseColors} size={14} /></> : p.commanders?.length ? `${p.commanders.length} of 3 picked` : 'No picks yet'}</span>
                 </span>
                 {isOrganizer && !exchange.randomized && p.userId !== user.uid && (
                   <button className="btn-remove" onClick={() => removeParticipant(exchange.id, p)}>Remove</button>
