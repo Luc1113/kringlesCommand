@@ -2,7 +2,6 @@ export default function Home({ user, go, signIn, signOut }) {
   return (
     <div className="container">
       <div className="auth-card home">
-        <div className="hand" aria-hidden="true"><span /><span /><span /></div>
         <h1>Kringle&rsquo;s Command</h1>
         <p className="subtitle">Secret Santa for your Commander pod. Everyone wishlists three commanders, then you draw names.</p>
 

@@ -101,24 +101,13 @@ export default function ExchangeView({ user, go, exchangeId }) {
         {recipient && (
           <div className="section assignment">
             <h2>You drew {recipient.name}</h2>
-            <div className="gift-card">
-              <div className="bar"><span>{recipient.name}</span><span className="pip">${exchange.budgetMax}</span></div>
-              <div className="art">
-                {images[recipient.commanders?.[0]]?.url
-                  ? <img src={images[recipient.commanders[0]].url.replace('/normal/', '/art_crop/')} alt="" />
-                  : <span>{recipient.name.slice(0, 1)}</span>}
-              </div>
-              <div className="bar typeline"><span>Gift — Secret Santa</span></div>
-              <div className="textbox">
-                Buy one of their commanders, up to ${exchange.budgetMax}, by {formatDate(exchange.date)}.
-                <em>Don’t tell them you’re the one.</em>
-              </div>
-            </div>
+            <p className="assignment-brief">
+              Pick something from their list, up to ${exchange.budgetMax}, before {formatDate(exchange.date)}. Keep it secret.
+            </p>
             <div className="wishes">
               {recipient.commanders?.length > 0 ? (
                 <>
-                  <h3>Their wishlist</h3>
-                  <div className="commanders-grid">
+                                    <div className="commanders-grid">
                     {recipient.commanders.map((cmd) => (
                       <a key={cmd} className="commander-card" href={images[cmd]?.uri} target="_blank" rel="noreferrer">
                         {images[cmd]?.url ? <img src={images[cmd].url} alt={cmd} loading="lazy" /> : <strong>{cmd}</strong>}
