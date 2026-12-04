@@ -118,7 +118,6 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 @media (prefers-reduced-motion: no-preference) {
   .marquee-track { animation: marquee 90s linear infinite; }
   .marquee-row.reverse .marquee-track { animation-direction: reverse; }
-  .marquee:hover .marquee-track { animation-play-state: paused; }
   @keyframes marquee { to { transform: translateX(-50%); } }
 }
 
