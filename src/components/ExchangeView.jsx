@@ -67,7 +67,6 @@ export default function ExchangeView({ user, go, exchangeId }) {
   return (
     <div className="container">
       <div className="main-card">
-        <div className="band">
         <div className="header">
           <div>
             <h1>{exchange.name}</h1>
@@ -85,8 +84,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
           <div className="info-item"><span className="label">Exchange day</span><span className="value">{formatDate(exchange.date)}</span></div>
           <div className="info-item"><span className="label">Budget</span><span className="value">Up to ${exchange.budgetMax}</span></div>
           <div className="info-item"><span className="label">Players</span><span className="value">{participants.length}</span></div>
-          <div className="info-item"><span className="label">Status</span><span className="value">{exchange.randomized ? 'Names drawn' : 'Open'}</span></div>
-        </div>
+          <div className="info-item"><span className="label">Status</span><span className={`value ${exchange.randomized ? 'ok' : ''}`}>{exchange.randomized ? 'Names drawn' : 'Open'}</span></div>
         </div>
 
         {!exchange.randomized && (

@@ -46,3 +46,23 @@ export async function fetchCardImages(names) {
   }
   return Object.fromEntries(names.map((n) => [n, imageCache.get(n)]).filter(([, v]) => v));
 }
+
+/** A random handful of popular legendary creatures (by EDHREC rank), for decoration. */
+export async function randomCommanders(count = 28) {
+  const page = 1 + Math.floor(Math.random() * 8); // top ~1,400 commanders
+  const q = 'is:commander t:legendary t:creature game:paper';
+  const res = await fetch(
+    `${API}/cards/search?order=edhrec&unique=cards&page=${page}&q=${encodeURIComponent(q)}`,
+    { headers },
+  );
+  if (!res.ok) return [];
+  const { data = [] } = await res.json();
+  const cards = data
+    .map((c) => ({ name: c.name, url: imageFor(c), uri: c.scryfall_uri }))
+    .filter((c) => c.url);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards.slice(0, count);
+}
