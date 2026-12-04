@@ -87,7 +87,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
 
   const copyInvite = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: exchange.name, text: `Join our MTG Secret Santa! Code ${exchange.code}`, url: inviteLink }); return; }
+      try { await navigator.share({ title: exchange.name, text: `Join “${exchange.name}” on Kringle’s Command. Code ${exchange.code}.`, url: inviteLink }); return; }
       catch { /* fall through to clipboard */ }
     }
     await navigator.clipboard.writeText(inviteLink);
