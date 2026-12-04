@@ -358,3 +358,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   .slot-preview { width: 64px; flex: none; }
   .slot-preview > span { font-size: .65rem; text-align: center; padding: 4px; }
 }
+
+/* Find cards: 10 at a time */
+.container.wide { max-width: 1120px; }
+.ideas.many { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .ideas.many { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ideas.many { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ideas.many .idea-reason { display: block; } }

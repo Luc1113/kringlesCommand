@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { inspire, toCards } from '../lib/inspire';
-import { IDEA_CHIPS as IDEAS } from '../lib/aiPrompt';
+import { inspire, inspireCards, toAnyCards, toCards } from '../lib/inspire';
+import { CARD_CHIPS, IDEA_CHIPS } from '../lib/aiPrompt';
+
+const KINDS = {
+  commanders: { fetch: inspire, resolve: toCards, chips: IDEA_CHIPS, noun: 'commanders', placeholder: 'Give me something like… a sneaky blue deck that steals stuff' },
+  cards: { fetch: inspireCards, resolve: toAnyCards, chips: CARD_CHIPS, noun: 'cards', placeholder: 'Find me… cheap removal for a goblin deck' },
+};
 
 
 /** "Give me ___" → AI commander ideas with real cards, one click to add to the wishlist. */
-export default function Inspire({ onAdd, taken = [], full = false, autoFocus = false }) {
+export default function Inspire({ onAdd, taken = [], full = false, autoFocus = false, kind = 'commanders', pageSize = 3 }) {
+  const K = KINDS[kind];
+  const IDEAS = K.chips;
   const [prompt, setPrompt] = useState('');
   const [results, setResults] = useState([]);
   const [queue, setQueue] = useState([]); // AI picks not shown yet
@@ -21,18 +28,18 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
     let pending = fresh ? [] : [...queue];
     const next = [];
     try {
-      for (let fetches = 0; next.length < 3 && fetches < 2;) {
-        if (!pending.length) { pending = await inspire(q); fetches++; }
-        const batch = pending.filter((p) => !seen.has(p.name)).slice(0, 3 - next.length);
+      for (let fetches = 0; next.length < pageSize && fetches < 2;) {
+        if (!pending.length) { pending = await K.fetch(q); fetches++; }
+        const batch = pending.filter((p) => !seen.has(p.name)).slice(0, pageSize - next.length);
         if (!batch.length) { pending = []; continue; }
         pending = pending.filter((p) => !batch.includes(p));
-        for (const card of await toCards(batch)) {
-          if (next.length < 3 && !seen.has(card.name)) { next.push(card); seen.add(card.name); }
+        for (const card of await K.resolve(batch)) {
+          if (next.length < pageSize && !seen.has(card.name)) { next.push(card); seen.add(card.name); }
         }
         if (!pending.length && fetches >= 2) break;
       }
       if (!next.length) {
-        setError(fresh ? 'No real commanders came back for that. Try describing it differently.' : 'That’s all the ideas for this one. Try a new description.');
+        setError(fresh ? `No real ${K.noun} came back for that. Try describing it differently.` : 'That’s all the ideas for this one. Try a new description.');
         return;
       }
       setResults(next);
@@ -48,7 +55,7 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
     <div className="inspire">
       <form className="inspire-bar" onSubmit={(e) => { e.preventDefault(); run(); }}>
         <input value={prompt} onChange={(e) => setPrompt(e.target.value)} autoFocus={autoFocus}
-          placeholder="Give me something like… a sneaky blue deck that steals stuff" maxLength={200} />
+          placeholder={K.placeholder} maxLength={200} />
         <button type="submit" className="btn-secondary" disabled={busy || !prompt.trim()}>
           {busy ? 'Thinking…' : 'Get ideas'}
         </button>
@@ -61,7 +68,7 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
       {error && <p className="hint">{error}</p>}
       {results.length > 0 && (
         <>
-        <ul className={`ideas${busy ? ' loading' : ''}`}>
+        <ul className={`ideas${busy ? ' loading' : ''}${kind === 'cards' ? ' many' : ''}`}>
           {results.map((c) => {
             const added = taken.includes(c.name);
             return (

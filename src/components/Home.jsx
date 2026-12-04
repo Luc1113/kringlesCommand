@@ -18,6 +18,7 @@ export default function Home({ user, go, signIn, signOut }) {
               <button onClick={() => go('/join')} className="btn-secondary">Join with a code</button>
               <button onClick={() => go('/mine')} className="btn-secondary">My exchanges</button>
               <button onClick={() => go('/browse')} className="btn-secondary">Browse commanders</button>
+              <button onClick={() => go('/cards')} className="btn-secondary">Find cards</button>
             </div>
             <p className="signed-in">
               Signed in as {user.displayName} <button className="link" onClick={signOut}>sign out</button>

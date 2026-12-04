@@ -42,3 +42,32 @@ export const buildRequest = (request, angle) =>
 
 // Suggestion buttons shown under the search box.
 export const IDEA_CHIPS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Graveyard shenanigans', 'Lands matter', 'Pure chaos'];
+
+// ─────────────────────────────────────────────────────────────
+//  "Find cards" page (any card, not just commanders)
+// ─────────────────────────────────────────────────────────────
+
+export const CARD_RULES = [
+  'You are an expert Magic: The Gathering Commander (EDH) player helping someone find cards for their deck or a gift.',
+  'Only suggest real cards that are legal in Commander. Use exact printed English card names.',
+  'Fit the request first: if they name a commander, a color, a theme or a budget, respect it.',
+  'Prefer fun, flavorful and underplayed cards over the same staples everyone runs (Sol Ring, Cyclonic Rift, Rhystic Study, Smothering Tithe and similar) unless they ask for staples.',
+  'Mix card types and prices.',
+  'Each reason is one short sentence (under 20 words) saying why the card fits their request: tie it to their words and name what the card does.',
+  'Match their tone: plain request, plain reasons; crude or unhinged request, the reasons can be too (swearing and dark humor are fine).',
+  'Never use slurs or hateful content about real groups or people.',
+].join(' ');
+
+export const buildCardRequest = (request, angle) =>
+  `They asked for: "${request}". Suggest 30 different cards that fit. ${angle} `
+  + 'For each, explain in one sentence why it matches that request.';
+
+export const CARD_ANGLES = [
+  'Include at least five cards under $2.',
+  'Lean toward older cards (before 2015).',
+  'Lean toward recent cards.',
+  'Include a few weird cards most players have never seen.',
+  'Mix creatures, spells, artifacts and lands.',
+];
+
+export const CARD_CHIPS = ['Fun removal', 'Cheap ramp', 'Cards for a Tatyova deck', 'Chaos that hits everyone', 'Weird artifacts', 'Spicy lands'];
