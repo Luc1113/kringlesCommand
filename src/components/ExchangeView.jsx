@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useExchange } from '../hooks/useExchange';
-import { randomize, removeParticipant, updateWishlist } from '../lib/exchanges';
+import { deleteExchange, randomize, removeParticipant, updateWishlist } from '../lib/exchanges';
 import { fetchCardImages } from '../lib/scryfall';
 import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
@@ -15,6 +15,8 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const [status, setStatus] = useState('');
   const [images, setImages] = useState({});
   const [confirmDraw, setConfirmDraw] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Sync wishlist draft from Firestore unless the user is mid-edit.
   useEffect(() => { if (me && !dirty) setDraft(pad(me.commanders)); }, [me, dirty]);
@@ -23,6 +25,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
     if (recipient?.commanders?.length) fetchCardImages(recipient.commanders).then(setImages);
   }, [recipient?.commanders]);
 
+  if (deleting) return <div className="loading">Deleting…</div>;
   if (error) {
     return (
       <div className="container"><div className="auth-card">
@@ -54,6 +57,14 @@ export default function ExchangeView({ user, go, exchangeId }) {
     }
     await navigator.clipboard.writeText(inviteLink);
     flash('Invite link copied');
+  };
+
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await deleteExchange(exchange, participants);
+      go('/mine');
+    } catch (e) { setDeleting(false); flash(`Couldn't delete: ${e.message}`); }
   };
 
   const draw = async () => {
@@ -153,22 +164,37 @@ export default function ExchangeView({ user, go, exchangeId }) {
           </ul>
         </div>
 
-        {isOrganizer && !exchange.randomized && (
+        {isOrganizer && (
           <div className="section admin-section">
-            <h2>Draw names</h2>
-            {!confirmDraw ? (
-              <button onClick={() => setConfirmDraw(true)} className="btn-danger" disabled={participants.length < 2}>
-                Draw names
-              </button>
-            ) : (
-              <>
-                <p className="warning">Drawing locks the exchange, so nobody else can join. Draw names for these {participants.length} players?</p>
-                <div className="button-row">
-                  <button onClick={draw} className="btn-danger">Draw names</button>
-                  <button onClick={() => setConfirmDraw(false)} className="btn-secondary">Cancel</button>
-                </div>
-              </>
+            <h2>Organizer</h2>
+            {!exchange.randomized && (
+              !confirmDraw ? (
+                <button onClick={() => setConfirmDraw(true)} className="btn-primary" disabled={participants.length < 2}>
+                  Draw names
+                </button>
+              ) : (
+                <>
+                  <p className="warning">Drawing locks the exchange, so nobody else can join. Draw names for these {participants.length} players?</p>
+                  <div className="button-row">
+                    <button onClick={draw} className="btn-primary">Draw names</button>
+                    <button onClick={() => setConfirmDraw(false)} className="btn-secondary">Cancel</button>
+                  </div>
+                </>
+              )
             )}
+            <div className="danger-zone">
+              {!confirmDelete ? (
+                <button className="link danger" onClick={() => setConfirmDelete(true)}>Delete exchange</button>
+              ) : (
+                <>
+                  <p className="warning">Delete “{exchange.name}” for all {participants.length} players? Wishlists and assignments are removed and this can’t be undone.</p>
+                  <div className="button-row">
+                    <button onClick={remove} className="btn-danger">Delete exchange</button>
+                    <button onClick={() => setConfirmDelete(false)} className="btn-secondary">Cancel</button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

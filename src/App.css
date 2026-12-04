@@ -233,3 +233,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   .marquee-track li { width: 100px; }
   .home { padding-top: 32px; }
 }
+
+.danger-zone { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.link.danger { color: var(--red); }
+.link.danger:hover { color: #f07a62; }
+.btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
+.btn-danger:hover { background: var(--red-soft); }

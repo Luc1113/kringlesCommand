@@ -115,3 +115,16 @@ export function removeParticipant(exchangeId, participant) {
   batch.delete(doc(db, 'exchanges', exchangeId, 'participants', participant.id));
   return batch.commit();
 }
+
+/** Organizer only: remove the exchange, its players, assignments and join code in one batch. */
+export async function deleteExchange(exchange, participants) {
+  const batch = writeBatch(db);
+  for (const p of participants) {
+    batch.delete(doc(db, 'exchanges', exchange.id, 'participants', p.id));
+    // Assignments are keyed by the giver's uid; the organizer can delete without reading them.
+    if (p.userId) batch.delete(doc(db, 'exchanges', exchange.id, 'assignments', p.userId));
+  }
+  if (exchange.code) batch.delete(doc(db, 'codes', exchange.code));
+  batch.delete(doc(db, 'exchanges', exchange.id));
+  await batch.commit();
+}
