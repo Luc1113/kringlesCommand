@@ -10,7 +10,6 @@ export default function Home({ user, go, signIn, signOut }) {
         {!user ? (
           <div className="actions">
             <button onClick={signIn} className="btn-primary">Sign in with Google</button>
-            <button onClick={() => go('/browse')} className="btn-secondary">Browse commanders</button>
           </div>
         ) : (
           <>

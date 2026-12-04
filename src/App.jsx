@@ -40,13 +40,13 @@ export default function App() {
   if (loading) return <div className="loading">Loading…</div>;
 
   // Everything except the landing page needs a signed-in user.
-  if (!user && route.view !== 'home' && route.view !== 'browse') {
+  if (!user && route.view !== 'home') {
     return (
       <div className="container">
         <div className="auth-card">
           <h1>🎁 Sign in</h1>
           <p className="subtitle">
-            {route.view === 'join' ? 'Sign in to join this exchange.' : 'Sign in to continue.'}
+            {route.view === 'join' ? 'Sign in to join this exchange.' : route.view === 'browse' ? 'Sign in to browse commanders.' : 'Sign in to continue.'}
           </p>
           <button onClick={signIn} className="btn-google">Sign in with Google</button>
         </div>
