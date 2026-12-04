@@ -31,6 +31,7 @@ export async function createExchange(user, { name, date, budgetMax }) {
     batch.set(doc(db, 'exchanges', exRef.id, 'participants', user.uid), {
       name: user.displayName || 'Organizer',
       userId: user.uid,
+      photoURL: user.photoURL || null,
       commanders: [],
       isCreator: true,
       joinedAt: new Date().toISOString(),
@@ -63,6 +64,7 @@ export async function joinExchange(user, rawCode, displayName) {
   batch.set(doc(db, 'exchanges', exchangeId, 'participants', user.uid), {
     name: (displayName || user.displayName || 'Anonymous').trim(),
     userId: user.uid,
+    photoURL: user.photoURL || null,
     commanders: [],
     isCreator: false,
     joinedAt: new Date().toISOString(),
@@ -137,5 +139,12 @@ export function updateExchange(exchangeId, { name, date, budgetMax }) {
     date,
     budgetMax: Number(budgetMax),
   });
+  return batch.commit();
+}
+
+/** Keep a player's stored Google photo current (fills it in for players who joined before photos existed). */
+export function syncPhoto(exchangeId, participantId, photoURL) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'exchanges', exchangeId, 'participants', participantId), { photoURL: photoURL || null });
   return batch.commit();
 }

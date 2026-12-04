@@ -253,3 +253,14 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .edit-btn { margin-right: 8px; }
 .admin-section .draw-btn { margin-top: 0; }
+
+/* Avatars */
+.avatar { flex: none; display: inline-grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--raised); }
+.avatar-fallback { color: var(--muted); font-weight: 500; border: 1px solid var(--line-strong); }
+.user-info .me { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.info-item .with-avatar { display: inline-flex; align-items: center; gap: 8px; }
+.exchange-info { grid-template-columns: repeat(5, 1fr); }
+.assignment h2.drew { display: flex; align-items: center; gap: 14px; }
+.participants-list .who { align-items: center; }
+.host-tag { font-size: .75rem; font-weight: 500; color: var(--red); background: var(--red-soft); padding: 1px 8px; border-radius: 999px; }
+@media (max-width: 680px) { .exchange-info { grid-template-columns: repeat(2, 1fr); } }

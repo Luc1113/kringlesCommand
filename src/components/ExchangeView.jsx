@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useExchange } from '../hooks/useExchange';
-import { deleteExchange, randomize, removeParticipant, updateExchange, updateWishlist } from '../lib/exchanges';
+import { deleteExchange, randomize, removeParticipant, syncPhoto, updateExchange, updateWishlist } from '../lib/exchanges';
+import Avatar from './Avatar';
 import { joinEntry, resolveEntry } from '../lib/scryfall';
 import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
@@ -22,6 +23,13 @@ export default function ExchangeView({ user, go, exchangeId }) {
 
   // Sync wishlist draft from Firestore unless the user is mid-edit.
   useEffect(() => { if (me && !dirty) setDraft(pad(me.commanders)); }, [me, dirty]);
+
+  // Fill in / refresh my Google photo on my player record.
+  useEffect(() => {
+    if (me && user.photoURL && me.photoURL !== user.photoURL) {
+      syncPhoto(exchangeId, me.id, user.photoURL).catch(() => {});
+    }
+  }, [me?.id, me?.photoURL, user.photoURL, exchangeId]);
 
   // Resolve the giftee's entries (typos, partner pairs) to real cards for display.
   useEffect(() => {
@@ -46,6 +54,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
   if (loading) return <div className="loading">Loading exchange…</div>;
 
   const isOrganizer = exchange.creatorId === user.uid;
+  const organizer = participants.find((p) => p.userId === exchange.creatorId);
   const inviteLink = `${window.location.origin}/join?code=${exchange.code}`;
 
   const flash = (msg) => { setStatus(msg); setTimeout(() => setStatus(''), 2500); };
@@ -119,7 +128,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
             <p className="exchange-code">Code: <strong>{exchange.code}</strong></p>
           </div>
           <div className="user-info">
-            <span>{me?.name}{isOrganizer && ' (organizer)'}</span>
+            <span className="me"><Avatar name={me?.name} src={me?.photoURL || user.photoURL} size={26} />{me?.name}</span>
             <button onClick={() => go('/mine')} className="btn-logout">My exchanges</button>
           </div>
         </div>
@@ -127,6 +136,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
         {status && <div className="toast" role="status">{status}</div>}
 
         <div className="exchange-info">
+          <div className="info-item"><span className="label">Organizer</span><span className="value with-avatar"><Avatar name={organizer?.name} src={organizer?.photoURL} size={20} />{organizer?.name ?? '—'}</span></div>
           <div className="info-item"><span className="label">Exchange day</span><span className="value">{formatDate(exchange.date)}</span></div>
           <div className="info-item"><span className="label">Budget</span><span className="value">Up to ${exchange.budgetMax}</span></div>
           <div className="info-item"><span className="label">Players</span><span className="value">{participants.length}</span></div>
@@ -145,7 +155,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
 
         {recipient && (
           <div className="section assignment">
-            <h2>You drew {recipient.name}</h2>
+            <h2 className="drew"><Avatar name={recipient.name} src={recipient.photoURL} size={44} />You drew {recipient.name}</h2>
             <p className="assignment-brief">
               Up to ${exchange.budgetMax}, by {formatDate(exchange.date)}
             </p>
@@ -194,7 +204,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
           <ul className="participants-list">
             {participants.map((p) => (
               <li key={p.id}>
-                <span className="who">{p.name}{p.isCreator && ' (organizer)'}
+                <span className="who"><Avatar name={p.name} src={p.photoURL} size={28} />{p.name}{p.userId === exchange.creatorId && <span className="host-tag">organizer</span>}
                   <span className={`meta ${p.commanders?.length ? 'ready' : ''}`}>{p.commanders?.length ? `${p.commanders.length} of 3 picked` : 'No picks yet'}</span>
                 </span>
                 {isOrganizer && !exchange.randomized && p.userId !== user.uid && (

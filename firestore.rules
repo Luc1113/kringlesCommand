@@ -63,7 +63,7 @@ service cloud.firestore {
 
         allow update: if signedIn()
           && resource.data.userId == uid()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'commanders'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'commanders', 'photoURL'])
           && request.resource.data.commanders is list
           && request.resource.data.commanders.size() <= 5;
 
