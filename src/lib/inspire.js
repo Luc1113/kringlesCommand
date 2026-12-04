@@ -6,6 +6,17 @@ import { resolveCommander } from './scryfall';
 // per project and gets overloaded; Lite is plenty for picking commanders.
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
+const ANGLES = [
+  'Lean toward commanders from older sets (before 2015).',
+  'Lean toward commanders from recent sets.',
+  'Include at least two color combinations people rarely build.',
+  'Include at least three commanders under $5.',
+  'Lean toward commanders with funny or unusual flavor.',
+  'Include at least two mono-colored commanders.',
+  'Include at least two commanders from Commander precon decks.',
+  'Lean toward commanders most players have never built around.',
+];
+
 const models = {};
 function getModel(name) {
   if (!models[name]) {
@@ -15,7 +26,11 @@ function getModel(name) {
       systemInstruction:
         'You are an expert Magic: The Gathering Commander (EDH) player helping someone pick commanders for a gift wishlist. '
         + 'Only suggest real, legal commanders (legendary creatures or cards that say they can be your commander). '
-        + 'Use exact printed English card names. Prefer a mix of popular and lesser-known options. '
+        + 'Use exact printed English card names. '
+        + 'This is for fun gifts, not winning: pick commanders whose flavor and play pattern match the request, '
+        + 'not the strongest or most popular ones. Avoid the obvious staples (Atraxa, Grand Arbiter Augustine IV, '
+        + 'The Ur-Dragon, Edgar Markov, Krenko, Kenrith, Korvold, Yuriko, Kinnan, Najeela and similar top-played or cEDH commanders) '
+        + 'unless the request clearly names them. Favor variety across colors and card ages, including weird and forgotten picks. '
         + 'Each reason is one short, plain sentence (under 20 words) saying why this commander fits what the person asked for: '
         + 'tie it to their words and name the specific thing the card does that delivers it. No hype, no restating the card name.',
       generationConfig: {
@@ -29,7 +44,7 @@ function getModel(name) {
             }),
           },
         }),
-        temperature: 0.9,
+        temperature: 1.2,
       },
     });
   }
@@ -53,9 +68,11 @@ async function generate(prompt) {
 
 /** One AI call → a batch of ~9 commander ideas for a playstyle: [{ name, reason }]. */
 export async function inspire(prompt) {
+  // A random angle per call so the same request doesn't keep landing on the same few cards.
+  const angle = ANGLES[Math.floor(Math.random() * ANGLES.length)];
   const result = await generate(
-    `They asked for: "${prompt.trim()}". Suggest 9 different commanders that fit, `
-    + 'and for each explain in one sentence why it matches that request.',
+    `They asked for: "${prompt.trim()}". Suggest 9 different commanders that fit. ${angle} `
+    + 'For each, explain in one sentence why it matches that request.',
   );
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
