@@ -19,6 +19,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
   const [notes, setNotes] = useState('');
   const [surprise, setSurprise] = useState(false);
   const [colors, setColors] = useState([]);
+  const [mine, setMine] = useState({}); // typed entry -> resolved cards, for my own previews
   const [status, setStatus] = useState('');
   const [images, setImages] = useState({});
   const [confirmDraw, setConfirmDraw] = useState(false);
@@ -42,6 +43,20 @@ export default function ExchangeView({ user, go, exchangeId }) {
       syncPhoto(exchangeId, me.id, user.photoURL).catch(() => {});
     }
   }, [me?.id, me?.photoURL, user.photoURL, exchangeId]);
+
+  // Previews for my own slots: resolve what's typed (debounced; resolutions are cached).
+  const draftKey = draft.join('\u0000');
+  useEffect(() => {
+    const entries = draft.map((d) => d.trim()).filter(Boolean);
+    let alive = true;
+    const t = setTimeout(() => {
+      Promise.all(entries.map(resolveEntry)).then((res) => {
+        if (alive) setMine(Object.fromEntries(entries.map((e, i) => [e, res[i].cards.filter(Boolean)])));
+      });
+    }, 450);
+    return () => { alive = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
 
   // Resolve the giftee's entries (typos, partner pairs) to real cards for display.
   useEffect(() => {
@@ -234,10 +249,24 @@ export default function ExchangeView({ user, go, exchangeId }) {
           ) : (
             <>
               <div className="commanders-input">
-                {draft.map((cmd, i) => (
-                  <CommanderInput key={i} value={cmd} placeholder={`Commander ${i + 1}`}
-                    onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
-                ))}
+                {draft.map((cmd, i) => {
+                  const cards = mine[cmd.trim()] ?? [];
+                  return (
+                    <div key={i} className="slot">
+                      <CommanderInput value={cmd} placeholder={`Commander ${i + 1}`}
+                        onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
+                      <div className={`slot-preview${cards.length > 1 ? ' pair' : ''}${cmd.trim() ? '' : ' empty'}`}>
+                        {cards.length
+                          ? cards.map((c) => (
+                              <a key={c.name} href={c.uri} target="_blank" rel="noreferrer" title={c.name}>
+                                <img src={c.url} alt={c.name} loading="lazy" />
+                              </a>
+                            ))
+                          : cmd.trim() ? <span>No match yet</span> : <span>Empty slot</span>}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
               <Inspire onAdd={addPick} taken={draft} full={draft.every((d) => d.trim())} />
             </>

@@ -337,3 +337,24 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .browse .subtitle { margin: 6px 0 20px; }
 .browse .inspire { border: none; padding: 0; }
 .btn-logout.as-link { display: inline-flex; align-items: center; text-decoration: none; align-self: flex-start; margin-top: auto; }
+
+/* Previews under my own wishlist slots */
+.slot { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.slot-preview { position: relative; width: 100%; max-width: 160px; aspect-ratio: 63 / 88; }
+.slot-preview img { display: block; width: 100%; border-radius: 4.75% / 3.5%; }
+.slot-preview.pair a { position: absolute; width: 82%; }
+.slot-preview.pair a:first-child { top: 0; left: 0; }
+.slot-preview.pair a:last-child { bottom: 0; right: 0; z-index: 1; }
+.slot-preview.pair a:last-child img { box-shadow: -6px -6px 18px rgba(0,0,0,.55); }
+.slot-preview > span {
+  display: grid; place-items: center; height: 100%;
+  font-size: .85rem; color: var(--faint);
+  border: 1px dashed var(--line-strong); border-radius: 12px;
+}
+@media (max-width: 680px) {
+  .commanders-input { grid-template-columns: 1fr; }
+  .slot { flex-direction: row; align-items: flex-start; }
+  .slot .autocomplete-wrapper { flex: 1; min-width: 0; }
+  .slot-preview { width: 64px; flex: none; }
+  .slot-preview > span { font-size: .65rem; text-align: center; padding: 4px; }
+}
