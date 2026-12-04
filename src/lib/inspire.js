@@ -16,7 +16,8 @@ function getModel(name) {
         'You are an expert Magic: The Gathering Commander (EDH) player helping someone pick commanders for a gift wishlist. '
         + 'Only suggest real, legal commanders (legendary creatures or cards that say they can be your commander). '
         + 'Use exact printed English card names. Prefer a mix of popular and lesser-known options. '
-        + 'Reasons are one short, plain sentence about how the deck plays. No hype.',
+        + 'Each reason is one short, plain sentence (under 20 words) saying why this commander fits what the person asked for: '
+        + 'tie it to their words and name the specific thing the card does that delivers it. No hype, no restating the card name.',
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: Schema.object({
@@ -52,7 +53,10 @@ async function generate(prompt) {
 
 /** One AI call → a batch of ~9 commander ideas for a playstyle: [{ name, reason }]. */
 export async function inspire(prompt) {
-  const result = await generate(`Suggest 9 different commanders for this playstyle: "${prompt.trim()}".`);
+  const result = await generate(
+    `They asked for: "${prompt.trim()}". Suggest 9 different commanders that fit, `
+    + 'and for each explain in one sentence why it matches that request.',
+  );
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
 }
