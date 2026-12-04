@@ -7,20 +7,27 @@ const IDEAS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Gra
 export default function Inspire({ onAdd, taken, full }) {
   const [prompt, setPrompt] = useState('');
   const [results, setResults] = useState([]);
+  const [shown, setShown] = useState([]); // every name already suggested for this prompt
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const run = async (text) => {
+  // fresh = new prompt (reset what we've shown); otherwise "More like this!" for the same prompt.
+  const run = async (text, fresh = true) => {
     const q = (text ?? prompt).trim();
     if (!q) return;
     setPrompt(q); setBusy(true); setError('');
+    const exclude = fresh ? [] : shown;
     try {
-      const picks = await inspire(q, results.map((r) => r.name));
+      const picks = await inspire(q, exclude, 3);
+      if (!picks.length) {
+        setError(fresh ? 'No real commanders came back for that. Try describing it differently.' : 'That’s all the ideas for this one. Try a new description.');
+        return;
+      }
       setResults(picks);
-      if (!picks.length) setError('No real commanders came back for that. Try describing it differently.');
+      setShown([...exclude, ...picks.map((p) => p.name)]);
     } catch (e) {
       console.error(e);
-      setError('Ideas aren’t available right now. Try again in a minute.');
+      setError(e.message === 'timeout' ? 'That took too long. Try again.' : 'Ideas aren’t available right now. Try again in a minute.');
     } finally { setBusy(false); }
   };
 
@@ -30,7 +37,7 @@ export default function Inspire({ onAdd, taken, full }) {
         <input value={prompt} onChange={(e) => setPrompt(e.target.value)}
           placeholder="Give me something like… a sneaky blue deck that steals stuff" maxLength={200} />
         <button type="submit" className="btn-secondary" disabled={busy || !prompt.trim()}>
-          {busy ? 'Thinking…' : results.length ? 'More ideas' : 'Get ideas'}
+          {busy ? 'Thinking…' : 'Get ideas'}
         </button>
       </form>
       {!results.length && !busy && (
@@ -40,7 +47,8 @@ export default function Inspire({ onAdd, taken, full }) {
       )}
       {error && <p className="hint">{error}</p>}
       {results.length > 0 && (
-        <ul className="ideas">
+        <>
+        <ul className={`ideas${busy ? ' loading' : ''}`}>
           {results.map((c) => {
             const added = taken.includes(c.name);
             return (
@@ -55,6 +63,10 @@ export default function Inspire({ onAdd, taken, full }) {
             );
           })}
         </ul>
+        <button type="button" className="btn-secondary more-like" disabled={busy} onClick={() => run(prompt, false)}>
+          {busy ? 'Thinking…' : 'More like this!'}
+        </button>
+        </>
       )}
     </div>
   );

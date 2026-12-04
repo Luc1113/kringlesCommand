@@ -35,16 +35,20 @@ function getModel() {
 }
 
 /** Ask for commander ideas matching a playstyle; returns [{ name, reason, url, uri }] with real card art. */
-export async function inspire(prompt, exclude = []) {
-  const ask = `Suggest 6 commanders for this playstyle: "${prompt.trim()}".`
+export async function inspire(prompt, exclude = [], count = 3) {
+  // Ask for a few extra so we still have `count` after dropping anything that isn't a real commander.
+  const ask = `Suggest ${count + 2} commanders for this playstyle: "${prompt.trim()}".`
     + (exclude.length ? ` Don't suggest: ${exclude.join('; ')}.` : '');
-  const result = await getModel().generateContent(ask);
+  const result = await Promise.race([
+    getModel().generateContent(ask),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 30000)),
+  ]);
   const { picks = [] } = JSON.parse(result.response.text());
   const cards = await Promise.all(picks.map(async (p) => {
     const card = await resolveCommander(p.name);
     return card ? { ...card, reason: p.reason } : null;
   }));
   // Drop anything that didn't match a real commander, and duplicates.
-  const seen = new Set();
-  return cards.filter((c) => c && !seen.has(c.name) && seen.add(c.name));
+  const seen = new Set(exclude);
+  return cards.filter((c) => c && !seen.has(c.name) && seen.add(c.name)).slice(0, count);
 }
