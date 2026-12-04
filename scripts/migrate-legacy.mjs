@@ -11,33 +11,36 @@
 //   - deletes the plaintext admin `password` field
 //   - converts budgetMax to a number
 // Participant doc IDs are left as-is (v1 used random IDs; v2 uses the uid) — the app handles both.
-import { initializeApp, applicationDefault, refreshToken } from 'firebase-admin/app';
-import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const APPLY = process.argv.includes('--apply');
-// Prefer an explicit key / gcloud ADC; otherwise borrow the Firebase CLI's own login.
-function credential() {
-  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return applicationDefault();
+// Prefer an explicit key / gcloud ADC. Otherwise turn the Firebase CLI's login into a
+// temporary ADC file (Firestore's admin client only accepts key files or ADC).
+function useFirebaseCliLogin() {
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return;
   const cfg = join(homedir(), '.config', 'configstore', 'firebase-tools.json');
-  if (existsSync(cfg)) {
-    const token = JSON.parse(readFileSync(cfg, 'utf8')).tokens?.refresh_token;
-    if (token) {
-      console.log('Using your `firebase login` credentials.');
-      return refreshToken({
-        type: 'authorized_user',
-        // Public OAuth client used by firebase-tools itself.
-        client_id: '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com',
-        client_secret: 'j9iVZfS8kkCEFUPaAeJV0sAi',
-        refresh_token: token,
-      });
-    }
-  }
-  return applicationDefault();
+  if (!existsSync(cfg)) return;
+  const token = JSON.parse(readFileSync(cfg, 'utf8')).tokens?.refresh_token;
+  if (!token) return;
+  const tmp = join(mkdtempSync(join(tmpdir(), 'kc-')), 'adc.json');
+  writeFileSync(tmp, JSON.stringify({
+    type: 'authorized_user',
+    // Public OAuth client used by firebase-tools itself.
+    client_id: '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com',
+    client_secret: 'j9iVZfS8kkCEFUPaAeJV0sAi',
+    refresh_token: token,
+    quota_project_id: 'kringlescommand',
+  }), { mode: 0o600 });
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = tmp;
+  process.on('exit', () => rmSync(dirname(tmp), { recursive: true, force: true }));
+  console.log('Using your `firebase login` credentials.');
 }
-initializeApp({ credential: credential(), projectId: 'kringlescommand' });
+useFirebaseCliLogin();
+initializeApp({ credential: applicationDefault(), projectId: 'kringlescommand' });
 const db = getFirestore();
 
 const exchanges = await db.collection('exchanges').get();
