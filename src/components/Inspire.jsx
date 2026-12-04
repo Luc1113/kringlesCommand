@@ -3,6 +3,7 @@ import { inspire, inspireCards, toAnyCards, toCards } from '../lib/inspire';
 import { CARD_CHIPS, IDEA_CHIPS } from '../lib/aiPrompt';
 import { matchesColors } from '../lib/scryfall';
 import ManaPicker from './ManaPicker';
+import { lookup } from '../lib/wiki';
 
 const KINDS = {
   commanders: { colorMode: 'exact', colorHint: 'Exactly these colors', fetch: inspire, resolve: toCards, chips: IDEA_CHIPS, noun: 'commanders', placeholder: 'Give me something like… a sneaky blue deck that steals stuff' },
@@ -21,6 +22,7 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [colors, setColors] = useState([]);
+  const [context, setContext] = useState(null); // Wikipedia background for the current prompt
 
   // Show the next 3 real commanders from the queue, fetching a new batch from the AI only when it runs dry.
   const run = async (text, fresh = true) => {
@@ -31,8 +33,10 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
     let pending = fresh ? [] : [...queue];
     const next = [];
     try {
+      const ctx = fresh ? await lookup(q) : context;
+      if (fresh) setContext(ctx);
       for (let fetches = 0; next.length < pageSize && fetches < 2;) {
-        if (!pending.length) { pending = await K.fetch(q, colors); fetches++; }
+        if (!pending.length) { pending = await K.fetch(q, colors, ctx); fetches++; }
         const batch = pending.filter((p) => !seen.has(p.name)).slice(0, pageSize - next.length);
         if (!batch.length) { pending = []; continue; }
         pending = pending.filter((p) => !batch.includes(p));
@@ -64,7 +68,7 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
         </button>
       </form>
       <div className="color-filter">
-        <ManaPicker value={colors} onChange={(c) => { setColors(c); setResults([]); setQueue([]); setShown([]); }} small />
+        <ManaPicker value={colors} onChange={(c) => { setColors(c); setResults([]); setQueue([]); setShown([]); setContext(null); }} small />
         <span className="hint">{colors.length ? K.colorHint : 'Any colors'}</span>
       </div>
       {!results.length && !busy && (
@@ -94,6 +98,9 @@ export default function Inspire({ onAdd, taken = [], full = false, autoFocus = f
             );
           })}
         </ul>
+        {context && (
+          <p className="wiki-note">Context from Wikipedia: <a href={context.url} target="_blank" rel="noreferrer">{context.title}</a></p>
+        )}
         <button type="button" className="btn-secondary more-like" disabled={busy} onClick={() => run(prompt, false)}>
           {busy ? 'Thinking…' : 'More like this!'}
         </button>

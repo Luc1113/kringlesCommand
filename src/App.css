@@ -370,3 +370,6 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .color-filter .hint { margin: 0; font-size: .85rem; }
 .mana-picker.small { gap: 6px; }
 .mana-picker.small .mana { width: 32px; height: 32px; padding: 5px; }
+.wiki-note { margin-top: 14px; font-size: .82rem; color: var(--faint); }
+.wiki-note a { color: var(--muted); text-underline-offset: 3px; }
+.wiki-note a:hover { color: var(--ink); }

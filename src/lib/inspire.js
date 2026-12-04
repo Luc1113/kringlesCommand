@@ -19,6 +19,14 @@ function withColors(text, colors, mode) {
     : `${text} (only cards whose color identity fits within ${list}; colorless is fine)`;
 }
 
+// Background from Wikipedia, so recent people/memes in the prompt make sense to the model.
+function withContext(request, context) {
+  if (!context) return request;
+  return `${request}\n\nBackground from Wikipedia (use it only if the request is about this): `
+    + `${context.title}: ${context.summary} `
+    + 'If it is about them, pick cards whose flavor, personality, story or vibe match what they are known for.';
+}
+
 const models = {};
 function getModel(name, rules = SYSTEM_RULES) {
   const key = `${name}|${rules === SYSTEM_RULES ? 'c' : 'k'}`;
@@ -61,10 +69,10 @@ async function generate(prompt, rules = SYSTEM_RULES) {
 }
 
 /** One AI call → a batch of ~9 commander ideas for a playstyle: [{ name, reason }]. */
-export async function inspire(prompt, colors = []) {
+export async function inspire(prompt, colors = [], context = null) {
   // A random angle per call so the same request doesn't keep landing on the same few cards.
   const angle = ANGLES[Math.floor(Math.random() * ANGLES.length)];
-  const result = await generate(buildRequest(withColors(prompt.trim(), colors, 'exact'), angle));
+  const result = await generate(withContext(buildRequest(withColors(prompt.trim(), colors, 'exact'), angle), context));
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
 }
@@ -79,9 +87,9 @@ export async function toCards(picks) {
 }
 
 /** "Find cards": one AI call → ~30 card ideas [{ name, reason }]. */
-export async function inspireCards(prompt, colors = []) {
+export async function inspireCards(prompt, colors = [], context = null) {
   const angle = CARD_ANGLES[Math.floor(Math.random() * CARD_ANGLES.length)];
-  const result = await generate(buildCardRequest(withColors(prompt.trim(), colors, 'fits'), angle), CARD_RULES);
+  const result = await generate(withContext(buildCardRequest(withColors(prompt.trim(), colors, 'fits'), angle), context), CARD_RULES);
   const { picks = [] } = JSON.parse(result.response.text());
   return picks.filter((p) => p?.name);
 }
