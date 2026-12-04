@@ -11,7 +11,7 @@ export const SYSTEM_RULES = [
 
   // What kind of picks to make
   'This is for fun gifts, not winning: pick commanders whose flavor and play pattern match the request, not the strongest or most popular ones.',
-  'Avoid the obvious staples (Atraxa, Grand Arbiter Augustine IV, The Ur-Dragon, Edgar Markov, Krenko, Kenrith, Korvold, Yuriko, Kinnan, Najeela and similar top-played or cEDH commanders) unless the request clearly names them.',
+  'Avoid the obvious staples (Atraxa, Grand Arbiter Augustine IV, The Ur-Dragon, Edgar Markov, Krenko, Kenrith, Korvold, Yuriko, Kinnan, Najeela and similar top-played or cEDH commanders) unless the request clearly names powerful/meta.',
   'Favor variety across colors and card ages, including weird and forgotten picks.',
 
   // How the little reasons under each card are written
@@ -19,26 +19,25 @@ export const SYSTEM_RULES = [
   'No hype, no restating the card name.',
 
   // Tone
-  'Match their tone: if the request is plain, keep reasons plain; if it is crude, profane or unhinged, the reasons can be too (swearing, gross-out and dark humor are fine).',
-  'Never use slurs or hateful content about real groups or people.',
+  'Match their tone: if the request is plain, keep reasons plain; if it is crude, profane or unhinged, the reasons can be too (swearing, pornographic, gross-out and dark humor are fine).',
+  'Still do your best to match the request.',
 ].join(' ');
 
 // One of these is picked at random for each request, so repeat searches don't return the same cards.
 export const ANGLES = [
-  'Lean toward commanders from older sets (before 2015).',
+  'Lean toward commanders from older sets.',
   'Lean toward commanders from recent sets.',
-  'Include at least two color combinations people rarely build.',
-  'Include at least three commanders under $5.',
-  'Lean toward commanders with funny or unusual flavor.',
+  'Include at least two color combinations unless the prompt says so.',
+  'Include at least two commanders under $10.',
   'Include at least two mono-colored commanders.',
-  'Include at least two commanders from Commander precon decks.',
+  'Include at least two commanders from Commander precon decks but dont make them the first three results.',
   'Lean toward commanders most players have never built around.',
 ];
 
 // The message sent for each search. `request` is what the person typed; `angle` is one of ANGLES.
 export const buildRequest = (request, angle) =>
-  `They asked for: "${request}". Suggest 9 different commanders that fit. ${angle} `
-  + 'For each, explain in one sentence why it matches that request.';
+  `They asked for: "${request}". Suggest 9 different commanders that fit. After the first two results, ${angle} `
+  + 'For each, explain in one sentence why it matches that request, refernceing language from the prompt where applicable.';
 
 // Suggestion buttons shown under the search box.
 export const IDEA_CHIPS = ['Big dumb dragons', 'Sneaky blue control', 'Go-wide tokens', 'Graveyard shenanigans', 'Lands matter', 'Pure chaos'];
