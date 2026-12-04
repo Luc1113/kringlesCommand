@@ -67,6 +67,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
   return (
     <div className="container">
       <div className="main-card">
+        <div className="band">
         <div className="header">
           <div>
             <h1>{exchange.name}</h1>
@@ -86,15 +87,15 @@ export default function ExchangeView({ user, go, exchangeId }) {
           <div className="info-item"><span className="label">Players</span><span className="value">{participants.length}</span></div>
           <div className="info-item"><span className="label">Status</span><span className="value">{exchange.randomized ? 'Names drawn' : 'Open'}</span></div>
         </div>
+        </div>
 
         {!exchange.randomized && (
           <div className="invite-section">
-            <h3>Invite your pod</h3>
+            <h3>Invite</h3>
             <div className="invite-code-box">
               <code>{inviteLink}</code>
               <button onClick={copyInvite} className="btn-copy">Share invite</button>
             </div>
-            <p className="hint">Anyone with this link or code <strong>{exchange.code}</strong> can join until names are drawn.</p>
           </div>
         )}
 
@@ -102,7 +103,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
           <div className="section assignment">
             <h2>You drew {recipient.name}</h2>
             <p className="assignment-brief">
-              Pick something from their list, up to ${exchange.budgetMax}, before {formatDate(exchange.date)}. Keep it secret.
+              Up to ${exchange.budgetMax}, by {formatDate(exchange.date)}
             </p>
             <div className="wishes">
               {recipient.commanders?.length > 0 ? (
@@ -127,8 +128,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
 
         <div className="section">
           <h2>Your wishlist</h2>
-          <p className="hint">Pick up to three commanders you’d like to receive.</p>
-          <div className="commanders-input">
+                    <div className="commanders-input">
             {draft.map((cmd, i) => (
               <CommanderInput key={i} value={cmd} placeholder={`Commander ${i + 1}`}
                 onChange={(v) => { const next = [...draft]; next[i] = v; setDraft(next); setDirty(true); }} />
@@ -155,12 +155,10 @@ export default function ExchangeView({ user, go, exchangeId }) {
           </ul>
         </div>
 
-        {isOrganizer && (
+        {isOrganizer && !exchange.randomized && (
           <div className="section admin-section">
             <h2>Draw names</h2>
-            {exchange.randomized ? (
-              <p className="hint">Names are drawn. Each player sees only their own giftee, including you.</p>
-            ) : !confirmDraw ? (
+            {!confirmDraw ? (
               <button onClick={() => setConfirmDraw(true)} className="btn-danger" disabled={participants.length < 2}>
                 Draw names
               </button>

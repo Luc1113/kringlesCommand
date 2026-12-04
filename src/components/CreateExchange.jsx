@@ -32,7 +32,6 @@ export default function CreateExchange({ user, go }) {
           <label className="field-label" htmlFor="ex-budget">Budget max ($)</label>
           <input id="ex-budget" type="number" min="1" placeholder="50"
             value={form.budgetMax} onChange={set('budgetMax')} required />
-          <p className="hint">You’ll be the organizer, so only your account can draw names.</p>
           {error && <p className="error">{error}</p>}
           <button type="submit" className="btn-primary" disabled={busy}>
             {busy ? 'Starting…' : 'Start exchange'}
