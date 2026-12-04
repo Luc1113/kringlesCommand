@@ -29,7 +29,7 @@ The old app stored the admin password in plain text and kept everyone's assignme
 could read it. v2 fixes that, so old exchanges need a one-time reshape:
 
 ```bash
-gcloud auth application-default login
+npx firebase login         # if you aren't already
 npm run migrate            # dry run — shows what will change
 npm run migrate -- --apply
 ```

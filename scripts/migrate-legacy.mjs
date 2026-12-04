@@ -1,6 +1,6 @@
 // One-off migration of exchanges created by the old (v1) app to the v2 data model.
 //
-//   gcloud auth application-default login     # or GOOGLE_APPLICATION_CREDENTIALS=service-account.json
+//   npx firebase login         # reuses the Firebase CLI's login (no gcloud needed)
 //   npm run migrate            # dry run: prints what would change
 //   npm run migrate -- --apply # actually writes
 //
@@ -11,11 +11,33 @@
 //   - deletes the plaintext admin `password` field
 //   - converts budgetMax to a number
 // Participant doc IDs are left as-is (v1 used random IDs; v2 uses the uid) — the app handles both.
-import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { initializeApp, applicationDefault, refreshToken } from 'firebase-admin/app';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const APPLY = process.argv.includes('--apply');
-initializeApp({ credential: applicationDefault(), projectId: 'kringlescommand' });
+// Prefer an explicit key / gcloud ADC; otherwise borrow the Firebase CLI's own login.
+function credential() {
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return applicationDefault();
+  const cfg = join(homedir(), '.config', 'configstore', 'firebase-tools.json');
+  if (existsSync(cfg)) {
+    const token = JSON.parse(readFileSync(cfg, 'utf8')).tokens?.refresh_token;
+    if (token) {
+      console.log('Using your `firebase login` credentials.');
+      return refreshToken({
+        type: 'authorized_user',
+        // Public OAuth client used by firebase-tools itself.
+        client_id: '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com',
+        client_secret: 'j9iVZfS8kkCEFUPaAeJV0sAi',
+        refresh_token: token,
+      });
+    }
+  }
+  return applicationDefault();
+}
+initializeApp({ credential: credential(), projectId: 'kringlescommand' });
 const db = getFirestore();
 
 const exchanges = await db.collection('exchanges').get();
