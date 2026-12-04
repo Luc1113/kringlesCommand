@@ -32,7 +32,9 @@ function getModel(name) {
         + 'The Ur-Dragon, Edgar Markov, Krenko, Kenrith, Korvold, Yuriko, Kinnan, Najeela and similar top-played or cEDH commanders) '
         + 'unless the request clearly names them. Favor variety across colors and card ages, including weird and forgotten picks. '
         + 'Each reason is one short, plain sentence (under 20 words) saying why this commander fits what the person asked for: '
-        + 'tie it to their words and name the specific thing the card does that delivers it. No hype, no restating the card name.',
+        + 'tie it to their words and name the specific thing the card does that delivers it. No hype, no restating the card name. '
+        + 'Match their tone: if the request is plain, keep reasons plain; if it is crude, profane or unhinged, the reasons can be too '
+        + '(swearing, gross-out and dark humor are fine). Never use slurs or hateful content about real groups or people.',
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: Schema.object({
