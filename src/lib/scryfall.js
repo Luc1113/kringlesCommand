@@ -121,3 +121,23 @@ export async function resolveEntry(text) {
 }
 
 export const joinEntry = (names) => names.join(' + ');
+
+const resolvedAny = new Map();
+
+/** Closest real Commander-legal card for a name (any type). Returns { name, url, uri } or null. */
+export async function resolveCard(input) {
+  const text = input.trim();
+  if (!text) return null;
+  const key = text.toLowerCase();
+  if (resolvedAny.has(key)) return resolvedAny.get(key);
+  let out = null;
+  try {
+    const res = await fetch(`${API}/cards/named?fuzzy=${encodeURIComponent(text)}`, { headers });
+    if (res.ok) {
+      const c = await res.json();
+      if (c.legalities?.commander !== 'banned') out = { name: c.name, url: imageFor(c), uri: c.scryfall_uri };
+    }
+  } catch { /* ignore */ }
+  resolvedAny.set(key, out);
+  return out;
+}

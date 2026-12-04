@@ -6,6 +6,7 @@ import JoinExchange from './components/JoinExchange';
 import MyExchanges from './components/MyExchanges';
 import ExchangeView from './components/ExchangeView';
 import Browse from './components/Browse';
+import FindCards from './components/FindCards';
 
 // Tiny URL router: /, /create, /join?code=XXXX, /mine, /x/<exchangeId>
 function readRoute() {
@@ -18,6 +19,7 @@ function readRoute() {
   if (pathname === '/join') return { view: 'join', code: params.get('code') || '' };
   if (pathname === '/mine') return { view: 'mine' };
   if (pathname === '/browse') return { view: 'browse' };
+  if (pathname === '/cards') return { view: 'cards' };
   return { view: 'home' };
 }
 
@@ -46,7 +48,7 @@ export default function App() {
         <div className="auth-card">
           <h1>🎁 Sign in</h1>
           <p className="subtitle">
-            {route.view === 'join' ? 'Sign in to join this exchange.' : route.view === 'browse' ? 'Sign in to browse commanders.' : 'Sign in to continue.'}
+            {route.view === 'join' ? 'Sign in to join this exchange.' : route.view === 'browse' ? 'Sign in to browse commanders.' : route.view === 'cards' ? 'Sign in to find cards.' : 'Sign in to continue.'}
           </p>
           <button onClick={signIn} className="btn-google">Sign in with Google</button>
         </div>
@@ -59,6 +61,7 @@ export default function App() {
     case 'join': return <JoinExchange user={user} go={go} initialCode={route.code} />;
     case 'mine': return <MyExchanges user={user} go={go} />;
     case 'browse': return <Browse go={go} />;
+    case 'cards': return <FindCards go={go} />;
     case 'exchange': return <ExchangeView user={user} go={go} exchangeId={route.id} />;
     default: return <Home user={user} go={go} signIn={signIn} signOut={signOut} />;
   }
