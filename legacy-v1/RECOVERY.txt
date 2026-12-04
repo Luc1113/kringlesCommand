@@ -1,0 +1,4 @@
+Recovered from the public source maps at https://kringlescommand.web.app on December 4, 2026.
+The original local project folder has not been located.
+These are original source contents embedded in the deployed build.
+Package manifests, lockfiles, Firebase rules, and other undeployed files are not included.

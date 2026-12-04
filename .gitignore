@@ -1,0 +1,7 @@
+node_modules
+dist
+.firebase
+*.log
+firebase-debug*.log
+service-account*.json
+.DS_Store

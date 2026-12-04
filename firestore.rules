@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Kringle's Command — Firestore security rules
+//
+// Data model
+//   codes/{CODE}                         -> { exchangeId }           (lookup only; no listing)
+//   exchanges/{exId}                     -> name, code, date, budgetMax, creatorId,
+//                                           memberIds[], randomized, createdAt
+//   exchanges/{exId}/participants/{uid}  -> name, userId, commanders[], isCreator, joinedAt
+//   exchanges/{exId}/assignments/{uid}   -> { receiverId }  (readable ONLY by that giver)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function exchange(exId) { return get(/databases/$(database)/documents/exchanges/$(exId)).data; }
+    function exchangeAfter(exId) { return getAfter(/databases/$(database)/documents/exchanges/$(exId)).data; }
+
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['exchangeId'])
+        && exchangeAfter(request.resource.data.exchangeId).creatorId == uid();
+      allow delete: if signedIn() && exchange(resource.data.exchangeId).creatorId == uid();
+    }
+
+    match /exchanges/{exId} {
+      allow read: if signedIn() && uid() in resource.data.memberIds;
+
+      allow create: if signedIn()
+        && request.resource.data.creatorId == uid()
+        && request.resource.data.memberIds == [uid()]
+        && request.resource.data.randomized == false
+        && request.resource.data.keys().hasOnly(
+             ['name', 'code', 'date', 'budgetMax', 'creatorId', 'memberIds', 'randomized', 'createdAt']);
+
+      allow update: if signedIn() && (
+        // Creator edits details / marks randomized; cannot transfer ownership or rewrite members.
+        (resource.data.creatorId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'date', 'budgetMax', 'randomized']))
+        ||
+        // Anyone with the code may add exactly themselves before the draw.
+        (!(uid() in resource.data.memberIds)
+          && resource.data.randomized == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+          && request.resource.data.memberIds == resource.data.memberIds.concat([uid()]))
+      );
+
+      allow delete: if signedIn() && resource.data.creatorId == uid();
+
+      match /participants/{participantId} {
+        allow read: if signedIn() && uid() in exchange(exId).memberIds;
+
+        allow create: if signedIn()
+          && participantId == uid()
+          && request.resource.data.userId == uid()
+          && uid() in exchangeAfter(exId).memberIds
+          && exchangeAfter(exId).randomized == false
+          && request.resource.data.commanders is list
+          && request.resource.data.commanders.size() <= 5;
+
+        allow update: if signedIn()
+          && resource.data.userId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'commanders'])
+          && request.resource.data.commanders is list
+          && request.resource.data.commanders.size() <= 5;
+
+        allow delete: if signedIn() && exchange(exId).creatorId == uid();
+      }
+
+      match /assignments/{giverUid} {
+        // Only the giver can see who they drew — not even the organizer.
+        allow read: if signedIn() && uid() == giverUid;
+        allow write: if signedIn() && exchange(exId).creatorId == uid();
+      }
+    }
+  }
+}
