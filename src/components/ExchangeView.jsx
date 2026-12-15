@@ -6,6 +6,7 @@ import { joinEntry, resolveEntry } from '../lib/scryfall';
 import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
 import Inspire from './Inspire';
+import WhoGotWho from './WhoGotWho';
 import ManaPicker, { ManaRow, colorNames } from './ManaPicker';
 
 const SLOTS = 3;
@@ -342,6 +343,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
                 </>
               )
             )}
+            {exchange.randomized && <WhoGotWho exchange={exchange} participants={participants} />}
             <div className="danger-zone">
               {!confirmDelete ? (
                 <button className="link danger" onClick={() => setConfirmDelete(true)}>Delete exchange</button>

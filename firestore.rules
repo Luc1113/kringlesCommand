@@ -7,7 +7,7 @@ rules_version = '2';
 //   exchanges/{exId}                     -> name, code, date, budgetMax, creatorId,
 //                                           memberIds[], randomized, createdAt
 //   exchanges/{exId}/participants/{uid}  -> name, userId, commanders[], isCreator, joinedAt
-//   exchanges/{exId}/assignments/{uid}   -> { receiverId }  (readable ONLY by that giver)
+//   exchanges/{exId}/assignments/{uid}   -> { receiverId }  (readable by that giver and the organizer)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -75,8 +75,8 @@ service cloud.firestore {
       }
 
       match /assignments/{giverUid} {
-        // Only the giver can see who they drew — not even the organizer.
-        allow read: if signedIn() && uid() == giverUid;
+        // The giver sees who they drew. The organizer can also read all of them (behind a confirm in the app).
+        allow read: if signedIn() && (uid() == giverUid || exchange(exId).creatorId == uid());
         allow write: if signedIn() && exchange(exId).creatorId == uid();
       }
     }

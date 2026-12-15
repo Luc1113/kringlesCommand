@@ -1,5 +1,5 @@
 import {
-  arrayUnion, collection, doc, getDoc, onSnapshot, query, where, writeBatch,
+  arrayUnion, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { drawNames } from './exchanges-core';
@@ -150,4 +150,14 @@ export function syncPhoto(exchangeId, participantId, photoURL) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'exchanges', exchangeId, 'participants', participantId), { photoURL: photoURL || null });
   return batch.commit();
+}
+
+/** Organizer only: every assignment as [{ giver, receiver }] participant pairs. */
+export async function getAllAssignments(exchangeId, participants) {
+  const snap = await getDocs(collection(db, 'exchanges', exchangeId, 'assignments'));
+  const byUid = Object.fromEntries(participants.map((p) => [p.userId, p]));
+  const byId = Object.fromEntries(participants.map((p) => [p.id, p]));
+  return snap.docs
+    .map((d) => ({ giver: byUid[d.id], receiver: byId[d.data().receiverId] }))
+    .filter((a) => a.giver && a.receiver);
 }
