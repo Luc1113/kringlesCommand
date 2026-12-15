@@ -387,3 +387,4 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .wgw-list li { display: flex; align-items: center; gap: 8px; }
 .wgw-list .arrow { color: var(--red); margin: 0 4px; }
 @media (max-width: 680px) { .ring { transform: scale(.78); transform-origin: top left; height: 330px !important; } }
+.badge.muted { color: var(--muted); background: var(--raised); }

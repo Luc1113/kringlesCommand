@@ -7,6 +7,7 @@ import { formatDate } from '../lib/format';
 import CommanderInput from './CommanderInput';
 import Inspire from './Inspire';
 import WhoGotWho from './WhoGotWho';
+import { isSiteAdmin } from '../lib/admin';
 import ManaPicker, { ManaRow, colorNames } from './ManaPicker';
 
 const SLOTS = 3;
@@ -82,6 +83,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
   if (loading) return <div className="loading">Loading exchange…</div>;
 
   const isOrganizer = exchange.creatorId === user.uid;
+  const siteAdmin = isSiteAdmin(user);
   const organizer = participants.find((p) => p.userId === exchange.creatorId);
   const inviteLink = `${window.location.origin}/join?code=${exchange.code}`;
 
@@ -162,7 +164,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
             <p className="exchange-code">Code: <strong>{exchange.code}</strong></p>
           </div>
           <div className="user-info">
-            <span className="me"><Avatar name={me?.name} src={me?.photoURL || user.photoURL} size={26} />{me?.name}</span>
+            <span className="me"><Avatar name={me?.name || user.displayName} src={me?.photoURL || user.photoURL} size={26} />{me?.name || `${user.displayName} (admin)`}</span>
             <button onClick={() => go('/mine')} className="btn-logout">My exchanges</button>
           </div>
         </div>
@@ -229,10 +231,11 @@ export default function ExchangeView({ user, go, exchangeId }) {
             </div>
           </div>
         )}
-        {exchange.randomized && !recipient && (
+        {me && exchange.randomized && !recipient && (
           <div className="section"><p className="hint">Names have been drawn, but no assignment was found for you.</p></div>
         )}
 
+        {me && (
         <div className="section">
           <div className="wishlist-head">
             <h2>Your wishlist</h2>
@@ -280,6 +283,7 @@ export default function ExchangeView({ user, go, exchangeId }) {
             {saving ? 'Checking names…' : dirty ? 'Save wishlist' : 'Wishlist saved'}
           </button>
         </div>
+        )}
 
         <div className="section">
           <h2>At the table</h2>
@@ -296,6 +300,15 @@ export default function ExchangeView({ user, go, exchangeId }) {
             ))}
           </ul>
         </div>
+
+        {siteAdmin && !isOrganizer && (
+          <div className="section admin-section">
+            <h2>Site admin</h2>
+            {exchange.randomized
+              ? <WhoGotWho exchange={exchange} participants={participants} />
+              : <p className="hint">Names haven’t been drawn yet.</p>}
+          </div>
+        )}
 
         {isOrganizer && (
           <div className="section admin-section">

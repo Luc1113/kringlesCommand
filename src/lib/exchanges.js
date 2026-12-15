@@ -161,3 +161,13 @@ export async function getAllAssignments(exchangeId, participants) {
     .map((d) => ({ giver: byUid[d.id], receiver: byId[d.data().receiverId] }))
     .filter((a) => a.giver && a.receiver);
 }
+
+/** Site admin: every exchange, newest first. */
+export function watchAllExchanges(cb, onError) {
+  return onSnapshot(
+    collection(db, 'exchanges'),
+    (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))),
+    onError,
+  );
+}
