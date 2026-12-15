@@ -7,6 +7,7 @@ import MyExchanges from './components/MyExchanges';
 import ExchangeView from './components/ExchangeView';
 import Browse from './components/Browse';
 import FindCards from './components/FindCards';
+import AdminExchanges from './components/AdminExchanges';
 
 // Tiny URL router: /, /create, /join?code=XXXX, /mine, /x/<exchangeId>
 function readRoute() {
@@ -20,6 +21,7 @@ function readRoute() {
   if (pathname === '/mine') return { view: 'mine' };
   if (pathname === '/browse') return { view: 'browse' };
   if (pathname === '/cards') return { view: 'cards' };
+  if (pathname === '/admin') return { view: 'admin' };
   return { view: 'home' };
 }
 
@@ -62,6 +64,7 @@ export default function App() {
     case 'mine': return <MyExchanges user={user} go={go} />;
     case 'browse': return <Browse go={go} />;
     case 'cards': return <FindCards go={go} />;
+    case 'admin': return <AdminExchanges user={user} go={go} />;
     case 'exchange': return <ExchangeView user={user} go={go} exchangeId={route.id} />;
     default: return <Home user={user} go={go} signIn={signIn} signOut={signOut} />;
   }

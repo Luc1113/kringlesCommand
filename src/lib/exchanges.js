@@ -171,3 +171,13 @@ export function watchAllExchanges(cb, onError) {
     onError,
   );
 }
+
+/** Live list of an exchange's players, in join order. */
+export function watchParticipants(exchangeId, cb, onError) {
+  return onSnapshot(
+    collection(db, 'exchanges', exchangeId, 'participants'),
+    (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.joinedAt || '').localeCompare(b.joinedAt || ''))),
+    onError,
+  );
+}
